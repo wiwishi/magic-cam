@@ -1,5 +1,4 @@
 name: Build APK
-
 on:
   push:
     branches: [ main, master ]
@@ -25,11 +24,8 @@ jobs:
           ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$ANDROID_SDK" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK" >> $GITHUB_ENV
-          echo "ANDROID_HOME=$ANDROID_SDK"
-          ls "$ANDROID_SDK"
           SDKMANAGER=$(find "$ANDROID_SDK" -name sdkmanager 2>/dev/null | head -n 1)
           if [ -n "$SDKMANAGER" ]; then
-            echo "SDKMANAGER=$SDKMANAGER"
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
             "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || true
           fi
@@ -39,18 +35,13 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Ensure fixed keystore
+      - name: Ensure fixed keystore (local only, NOT push to repo)
         run: |
           if [ ! -f keystore.jks ]; then
             keytool -genkeypair -v -keystore keystore.jks \
               -storepass magiccam123 -keypass magiccam123 \
               -alias magiccam -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=MagicCam"
-            git config user.name "github-actions"
-            git config user.email "actions@github.com"
-            git add keystore.jks
-            git commit -m "Add fixed keystore [skip ci]" || true
-            git push origin HEAD:${GITHUB_REF_NAME} || true
           fi
 
       - name: Generate project files
@@ -81,6 +72,7 @@ jobs:
           android.builder.sdkDownload=true
           android.builder.sdkDownload.acceptLicense=true
           org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
+          kotlin.jvm.target.validation.mode = IGNORE
           EOF
 
           mkdir -p app/src/main/java/com/wiwishi/magiccam
@@ -184,7 +176,7 @@ jobs:
           import android.widget.*
           import androidx.activity.ComponentActivity
           import androidx.activity.result.contract.ActivityResultContracts
-          import androidx.camera.core.AspectRatioStrategy
+          import androidx.camera.core.AspectRatio
           import androidx.camera.core.CameraSelector
           import androidx.camera.core.Preview
           import androidx.camera.lifecycle.ProcessCameraProvider
@@ -528,7 +520,7 @@ jobs:
                       try {
                           val provider = future.get()
                           val preview = Preview.Builder()
-                              .setTargetAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                              .setTargetAspectRatio(AspectRatio.RATIO_16_9)
                               .build()
                           preview.setSurfaceProvider(previewView.surfaceProvider)
 
@@ -822,7 +814,6 @@ jobs:
                       val w = width.toFloat()
                       val h = height.toFloat()
                       if (w <= 0f || h <= 0f) return
-
                       val l = cLeft * w
                       val t = cTop * h
                       val r = (1f - cRight) * w
@@ -865,11 +856,9 @@ jobs:
                           val html = remoteHtml()
                           return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
                       }
-
                       if (!checkPin(session)) {
                           return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "text/plain", "PIN错误")
                       }
-
                       return when (uri) {
                           "/snapshot" -> {
                               val jpeg = capturePreviewJpeg()
@@ -987,7 +976,6 @@ jobs:
             cam.src = q("/snapshot?t=" + Date.now());
           }
           refreshImg();
-
           let cut = {top:0, bottom:0, left:0, right:0};
           let sendTimer = null;
           function sendCut(){
@@ -1072,14 +1060,13 @@ jobs:
           </html>
                       """.trimIndent()
                   }
-              }
 
-              override fun onDestroy() {
-                  super.onDestroy()
-                  try { activeRecording?.close() } catch (_: Exception) {}
-                  try { server?.stop() } catch (_: Exception) {}
+                  override fun onDestroy() {
+                      super.onDestroy()
+                      try { activeRecording?.close() } catch (_: Exception) {}
+                      try { server?.stop() } catch (_: Exception) {}
+                  }
               }
-          }
           EOF
 
       - name: Build APK
