@@ -23,8 +23,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Android platform and accept licenses
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -70,7 +72,7 @@ jobs:
 
           cat << 'EOF' > gradle.properties
           android.useAndroidX=true
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
           EOF
 
           mkdir -p app/src/main/java/com/wiwishi/magiccam
@@ -87,8 +89,8 @@ jobs:
                   applicationId = "com.wiwishi.magiccam"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "1.1-remote-cut"
+                  versionCode = 4
+                  versionName = "1.2-portrait-9x16"
               }
               signingConfigs {
                   create("fixed") {
@@ -136,11 +138,14 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-feature android:name="android.hardware.camera.any" android:required="true" />
               <application
-                  android:label="魔术相机4秒遥控版"
+                  android:label="魔术相机4秒竖屏版"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:usesCleartextTraffic="true"
                   android:allowBackup="false">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -171,6 +176,7 @@ jobs:
           import android.widget.*
           import androidx.activity.ComponentActivity
           import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.camera.core.AspectRatioStrategy
           import androidx.camera.core.CameraSelector
           import androidx.camera.core.Preview
           import androidx.camera.lifecycle.ProcessCameraProvider
@@ -264,7 +270,17 @@ jobs:
 
                   pinCode = Random.nextInt(1000, 9999).toString()
 
-                  val root = FrameLayout(this)
+                  val root = FrameLayout(this).apply {
+                      setBackgroundColor(Color.BLACK)
+                  }
+
+                  val previewBox = RatioFrameLayout(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.WRAP_CONTENT,
+                          Gravity.CENTER
+                      )
+                  }
 
                   previewView = PreviewView(this).apply {
                       layoutParams = FrameLayout.LayoutParams(
@@ -282,6 +298,9 @@ jobs:
                       )
                       setMaskBitmap(maskBitmap)
                   }
+
+                  previewBox.addView(previewView)
+                  previewBox.addView(maskOverlayView)
 
                   remoteInfoText = TextView(this).apply {
                       textSize = 13f
@@ -333,8 +352,7 @@ jobs:
                   bar.addView(btnSwitch)
                   bar.addView(btnRecord)
 
-                  root.addView(previewView)
-                  root.addView(maskOverlayView)
+                  root.addView(previewBox)
                   root.addView(remoteInfoText)
                   root.addView(bar)
 
@@ -507,7 +525,8 @@ jobs:
                               .setQualitySelector(
                                   QualitySelector.from(
                                       Quality.HD,
-                                      FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                                      FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
+                                      AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
                                   )
                               )
                               .build()
@@ -572,8 +591,8 @@ jobs:
                   try {
                       val retriever = MediaMetadataRetriever()
                       retriever.setDataSource(rawFile.absolutePath)
-                      var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 1080
-                      var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 1920
+                      var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 720
+                      var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 1280
                       val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
                       retriever.release()
                       if (rot == 90 || rot == 270) {
@@ -681,20 +700,4 @@ jobs:
 
               private fun capturePreviewJpeg(): ByteArray? {
                   val latch = CountDownLatch(1)
-                  var bytes: ByteArray? = null
-                  runOnUiThread {
-                      try {
-                          val w = previewView.width
-                          val h = previewView.height
-                          if (w > 0 && h > 0) {
-                              val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                              val canvas = Canvas(full)
-                              previewView.bitmap?.let { bmp ->
-                                  canvas.drawBitmap(
-                                      bmp, null,
-                                      Rect(0, 0, w, h),
-                                      Paint(Paint.FILTER_BITMAP_FLAG)
-                                  )
-                              }
-                              maskOverlayView.draw(canvas)
-                         
+                  var b
