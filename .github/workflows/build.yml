@@ -97,8 +97,8 @@ jobs:
                   applicationId = "com.wiwishi.magiccam"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 5
-                  versionName = "1.3-portrait-9x16"
+                  versionCode = 7
+                  versionName = "1.5-portrait-9x16"
               }
               signingConfigs {
                   create("fixed") {
@@ -184,7 +184,7 @@ jobs:
           import android.widget.*
           import androidx.activity.ComponentActivity
           import androidx.activity.result.contract.ActivityResultContracts
-          import androidx.camera.core.AspectRatio
+          import androidx.camera.core.AspectRatioStrategy
           import androidx.camera.core.CameraSelector
           import androidx.camera.core.Preview
           import androidx.camera.lifecycle.ProcessCameraProvider
@@ -528,24 +528,23 @@ jobs:
                       try {
                           val provider = future.get()
                           val preview = Preview.Builder()
-                              .setTargetAspectRatio(AspectRatio.RATIO_16_9)
+                              .setTargetAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
                               .build()
                           preview.setSurfaceProvider(previewView.surfaceProvider)
+
+                          val qualitySelector = QualitySelector.from(
+                              Quality.HD,
+                              FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
+                              AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+                          )
                           val recorder = Recorder.Builder()
-                              .setQualitySelector(
-                                  QualitySelector.from(
-                                      Quality.HD,
-                                      FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
-                                  )
-                              )
+                              .setQualitySelector(qualitySelector)
                               .build()
-                          val capture = VideoCapture.Builder(recorder)
-                              .setTargetAspectRatio(AspectRatio.RATIO_16_9)
-                              .build()
-                          videoCapture = capture
+
+                          videoCapture = VideoCapture.withOutput(recorder)
                           provider.unbindAll()
                           val selector = if (isFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                          provider.bindToLifecycle(this, selector, preview, capture)
+                          provider.bindToLifecycle(this, selector, preview, videoCapture)
                       } catch (e: Exception) {
                           toast("相机启动失败: " + e.message)
                       }
@@ -794,12 +793,12 @@ jobs:
 
               inner class MaskOverlayView(context: Context) : View(context) {
                   private var maskBmp: Bitmap? = null
-                  private var top = 0f
-                  private var bottom = 0f
-                  private var left = 0f
-                  private var right = 0f
-                  private var enabled = true
-                  private var mode = "mask"
+                  private var cTop = 0f
+                  private var cBottom = 0f
+                  private var cLeft = 0f
+                  private var cRight = 0f
+                  private var cEnabled = true
+                  private var cMode = "mask"
                   private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
                   private val blackPaint = Paint().apply { color = Color.BLACK }
 
@@ -809,7 +808,12 @@ jobs:
                   }
 
                   fun setParams(t: Float, b: Float, l: Float, r: Float, en: Boolean, m: String) {
-                      top = t; bottom = b; left = l; right = r; enabled = en; mode = m
+                      cTop = t
+                      cBottom = b
+                      cLeft = l
+                      cRight = r
+                      cEnabled = en
+                      cMode = m
                       invalidate()
                   }
 
@@ -819,12 +823,12 @@ jobs:
                       val h = height.toFloat()
                       if (w <= 0f || h <= 0f) return
 
-                      val l = left * w
-                      val t = top * h
-                      val r = (1f - right) * w
-                      val b = (1f - bottom) * h
+                      val l = cLeft * w
+                      val t = cTop * h
+                      val r = (1f - cRight) * w
+                      val b = (1f - cBottom) * h
 
-                      if (mode == "frame") {
+                      if (cMode == "frame") {
                           canvas.drawRect(0f, 0f, w, t, blackPaint)
                           canvas.drawRect(0f, b, w, h, blackPaint)
                           canvas.drawRect(0f, t, l, b, blackPaint)
@@ -832,7 +836,7 @@ jobs:
                       }
 
                       val bmp = maskBmp
-                      if (enabled && bmp != null) {
+                      if (cEnabled && bmp != null) {
                           canvas.save()
                           canvas.clipRect(l, t, r, b)
                           canvas.drawBitmap(
@@ -1089,6 +1093,6 @@ jobs:
       - name: Upload APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5-portrait-9x16
+          tag_name: v7-portrait-9x16
           name: MagicCam 4秒竖屏9:16版
           files: app/build/outputs/apk/debug/app-debug.apk
