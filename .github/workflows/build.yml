@@ -97,8 +97,8 @@ jobs:
                   applicationId = "com.wiwishi.magiccam"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 7
-                  versionName = "1.5-portrait-9x16"
+                  versionCode = 8
+                  versionName = "1.6-portrait-9x16"
               }
               signingConfigs {
                   create("fixed") {
@@ -534,8 +534,7 @@ jobs:
 
                           val qualitySelector = QualitySelector.from(
                               Quality.HD,
-                              FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
-                              AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+                              FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
                           )
                           val recorder = Recorder.Builder()
                               .setQualitySelector(qualitySelector)
@@ -1093,6 +1092,6 @@ jobs:
       - name: Upload APK to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7-portrait-9x16
+          tag_name: v8-portrait-9x16
           name: MagicCam 4秒竖屏9:16版
           files: app/build/outputs/apk/debug/app-debug.apk
