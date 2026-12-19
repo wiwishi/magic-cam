@@ -9,15 +9,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu‑latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup‑java@v4
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java‑version: '17'
+          java-version: '17'
 
       - name: Setup preinstalled Android SDK
         run: |
@@ -27,13 +27,13 @@ jobs:
           SDKMANAGER=$(find "$ANDROID_SDK" -name sdkmanager 2>/dev/null | head -n 1)
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android‑34" "build‑tools;34.0.0" || true
+            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || true
           fi
 
       - name: Setup Gradle
-        uses: gradle/actions/setup‑gradle@v4
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle‑version: '8.5'
+          gradle-version: '8.5'
 
       - name: Generate keystore (only runner local, no git commit)
         run: |
@@ -59,7 +59,7 @@ jobs:
               repositories { google(); mavenCentral() }
               dependencies {
                   classpath("com.android.tools.build:gradle:8.2.2")
-                  classpath("org.jetbrains.kotlin:kotlin‑gradle‑plugin:1.9.22")
+                  classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22")
               }
           }
           allprojects {
@@ -71,7 +71,7 @@ jobs:
           android.useAndroidX=true
           android.builder.sdkDownload=true
           android.builder.sdkDownload.acceptLicense=true
-          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF‑8
+          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
           kotlin.jvm.target.validation.mode = IGNORE
           EOF
 
@@ -91,7 +91,7 @@ jobs:
                   minSdk = 26
                   targetSdk = 34
                   versionCode = 9
-                  versionName = "1.7‑portrait‑9x16"
+                  versionName = "1.7-portrait-9x16"
               }
               signingConfigs {
                   create("fixed") {
@@ -117,28 +117,28 @@ jobs:
               kotlinOptions { jvmTarget = "17" }
           }
           dependencies {
-              implementation("androidx.core:core‑ktx:1.12.0")
-              implementation("androidx.activity:activity‑ktx:1.8.2")
-              implementation("androidx.camera:camera‑core:1.3.4")
-              implementation("androidx.camera:camera‑camera2:1.3.4")
-              implementation("androidx.camera:camera‑lifecycle:1.3.4")
-              implementation("androidx.camera:camera‑video:1.3.4")
-              implementation("androidx.camera:camera‑view:1.3.4")
-              implementation("androidx.media3:media3‑transformer:1.3.1")
-              implementation("androidx.media3:media3‑effect:1.3.1")
-              implementation("androidx.media3:media3‑common:1.3.1")
+              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.activity:activity-ktx:1.8.2")
+              implementation("androidx.camera:camera-core:1.3.4")
+              implementation("androidx.camera:camera-camera2:1.3.4")
+              implementation("androidx.camera:camera-lifecycle:1.3.4")
+              implementation("androidx.camera:camera-video:1.3.4")
+              implementation("androidx.camera:camera-view:1.3.4")
+              implementation("androidx.media3:media3-transformer:1.3.1")
+              implementation("androidx.media3:media3-effect:1.3.1")
+              implementation("androidx.media3:media3-common:1.3.1")
               implementation("org.nanohttpd:nanohttpd:2.3.1")
-              implementation("com.google.guava:guava:32.1.3‑android")
+              implementation("com.google.guava:guava:32.1.3-android")
           }
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf‑8"?>
+          <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses‑permission android:name="android.permission.CAMERA" />
-              <uses‑permission android:name="android.permission.INTERNET" />
-              <uses‑permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <uses‑feature android:name="android.hardware.camera.any" android:required="true" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-feature android:name="android.hardware.camera.any" android:required="true" />
               <application
                   android:label="魔术相机4秒竖屏版"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
@@ -148,10 +148,10 @@ jobs:
                       android:name=".MainActivity"
                       android:exported="true"
                       android:screenOrientation="portrait">
-                      <intent‑filter>
+                      <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
-                      </intent‑filter>
+                      </intent-filter>
                   </activity>
               </application>
           </manifest>
@@ -332,10 +332,14 @@ class MainActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM
-            ).apply { setMargins(16,16,16,40) }
+            ).apply { setMargins(16, 16, 16, 40) }
         }
 
-        btnPick = Button(this).apply { text = "换遮罩图"; setOnClickListener { pickMask.launch("image/*") } }
+        btnPick = Button(this).apply {
+            text = "换遮罩图"
+            setOnClickListener { pickMask.launch("image/*") }
+        }
+
         btnSwitch = Button(this).apply {
             text = "切镜头"
             setOnClickListener {
@@ -343,7 +347,11 @@ class MainActivity : ComponentActivity() {
                 if (isActivated) startCamera()
             }
         }
-        btnRecord = Button(this).apply { text = "录4秒"; setOnClickListener { start4SecRecording() } }
+
+        btnRecord = Button(this).apply {
+            text = "录4秒"
+            setOnClickListener { start4SecRecording() }
+        }
 
         bar.addView(btnPick)
         bar.addView(btnSwitch)
@@ -355,9 +363,14 @@ class MainActivity : ComponentActivity() {
 
         buildLockView()
         root.addView(lockView)
+
         setContentView(root)
 
-        if (isLicenseActivated()) unlockUi() else lockUi()
+        if (isLicenseActivated()) {
+            unlockUi()
+        } else {
+            lockUi()
+        }
     }
 
     override fun onDestroy() {
@@ -371,22 +384,28 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#EE000000"))
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
-            setPadding(48,48,48,48)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setPadding(48, 48, 48, 48)
         }
+
         lockView.addView(TextView(this).apply {
             text = "🔒 需要终身授权码才能使用"
             textSize = 22f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         })
+
         lockView.addView(TextView(this).apply {
             text = "本机设备码：${getDeviceCodeDisplay()}"
             textSize = 18f
             setTextColor(Color.YELLOW)
             gravity = Gravity.CENTER
-            setPadding(0,24,0,8)
+            setPadding(0, 24, 0, 8)
         })
+
         lockView.addView(Button(this).apply {
             text = "复制设备码"
             setOnClickListener {
@@ -395,12 +414,14 @@ class MainActivity : ComponentActivity() {
                 toast("设备码已复制")
             }
         })
+
         codeInput = EditText(this).apply {
             hint = "粘贴卖家给你的终身授权码"
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
         }
         lockView.addView(codeInput)
+
         lockView.addView(Button(this).apply {
             text = "激活终身版"
             setOnClickListener { activateWithCode() }
@@ -411,7 +432,8 @@ class MainActivity : ComponentActivity() {
         val code = codeInput.text.toString()
         if (verifyLicenseCode(code)) {
             getSharedPreferences("license", MODE_PRIVATE).edit()
-                .putString("code", code.trim().uppercase()).apply()
+                .putString("code", code.trim().uppercase())
+                .apply()
             unlockUi()
             toast("激活成功，终身有效")
         } else {
@@ -462,7 +484,9 @@ class MainActivity : ComponentActivity() {
             for (intf in interfaces) {
                 if (!intf.isUp || intf.isLoopback) continue
                 for (addr in intf.inetAddresses) {
-                    if (addr is Inet4Address && !addr.isLoopbackAddress) return addr.hostAddress
+                    if (addr is Inet4Address && !addr.isLoopbackAddress) {
+                        return addr.hostAddress
+                    }
                 }
             }
         } catch (_: Exception) {}
@@ -470,13 +494,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun sha256Hex(input: String): String {
-        val digest = MessageDigest.getInstance("SHA‑256").digest(input.toByteArray())
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
         return digest.joinToString("") { "%02X".format(it) }
     }
 
     private fun getDeviceCodeRaw(): String {
         val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown"
-        return sha256Hex(androidId + "MagicCam4sDeviceSalt").substring(0,12)
+        return sha256Hex(androidId + "MagicCam4sDeviceSalt").substring(0, 12)
     }
 
     private fun getDeviceCodeDisplay(): String {
@@ -484,18 +508,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun expectedLicenseFor(rawDevice: String): String {
-        val sig = sha256Hex(LICENSE_SECRET + "|MC‑LIFE|" + rawDevice).substring(0,16)
+        val sig = sha256Hex(LICENSE_SECRET + "|MC-LIFE|" + rawDevice).substring(0, 16)
         val display = rawDevice.chunked(4).joinToString("-")
-        return "MC‑LIFE‑$display‑$sig"
+        return "MC-LIFE-$display-$sig"
     }
 
     private fun verifyLicenseCode(code: String): Boolean {
-        val cleaned = code.trim().uppercase().replace(" ","")
+        val cleaned = code.trim().uppercase().replace(" ", "")
         return cleaned == expectedLicenseFor(getDeviceCodeRaw())
     }
 
     private fun isLicenseActivated(): Boolean {
-        val saved = getSharedPreferences("license", MODE_PRIVATE).getString("code","") ?: ""
+        val saved = getSharedPreferences("license", MODE_PRIVATE).getString("code", "") ?: ""
         if (saved.isBlank()) return false
         return verifyLicenseCode(saved)
     }
@@ -511,8 +535,14 @@ class MainActivity : ComponentActivity() {
                     .build()
                 preview.setSurfaceProvider(previewView.surfaceProvider)
 
-                val qualitySelector = QualitySelector.from(Quality.HD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
-                val recorder = Recorder.Builder().setQualitySelector(qualitySelector).build()
+                val qualitySelector = QualitySelector.from(
+                    Quality.HD,
+                    FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                )
+                val recorder = Recorder.Builder()
+                    .setQualitySelector(qualitySelector)
+                    .build()
+
                 val capture: VideoCapture<Recorder> = VideoCapture.withOutput(recorder)
                 videoCapture = capture
                 provider.unbindAll()
@@ -525,14 +555,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start4SecRecording() {
-        if (!isLicenseActivated()) { lockUi(); toast("授权无效"); return }
+        if (!isLicenseActivated()) {
+            lockUi()
+            toast("授权无效")
+            return
+        }
         val vc = videoCapture ?: return
         if (isBusy) return
         isBusy = true
-        runOnUiThread { btnRecord.isEnabled = false; btnRecord.text = "录制中 4 秒..." }
+        runOnUiThread {
+            btnRecord.isEnabled = false
+            btnRecord.text = "录制中 4 秒..."
+        }
 
         val raw = File(cacheDir, "raw.mp4")
         if (raw.exists()) raw.delete()
+
         val opts = VideoCapture.FileOutputOptions.Builder(raw).build()
         activeRecording = vc.output
             .prepareRecording(this, opts)
@@ -540,7 +578,9 @@ class MainActivity : ComponentActivity() {
                 if (event is VideoRecordEvent.Finalize) {
                     if (event.hasError() || !raw.exists()) {
                         runOnUiThread {
-                            isBusy = false; btnRecord.isEnabled = true; btnRecord.text = "录4秒"
+                            isBusy = false
+                            btnRecord.isEnabled = true
+                            btnRecord.text = "录4秒"
                             toast("录制失败")
                         }
                     } else {
@@ -548,7 +588,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        handler.postDelayed({ try { activeRecording?.stop() } catch (_:Exception){} },4000L)
+
+        handler.postDelayed({
+            try { activeRecording?.stop() } catch (_: Exception) {}
+        }, 4000L)
     }
 
     private fun burnMaskAndSave(rawFile: File) {
@@ -558,18 +601,25 @@ class MainActivity : ComponentActivity() {
         val lockRight = cutRight
         val lockMaskEnabled = maskEnabled
         val lockMode = cutMode
+
         try {
             val retriever = MediaMetadataRetriever()
             retriever.setDataSource(rawFile.absolutePath)
-            var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?:720
-            var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?:1280
-            val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?:0
+            var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 720
+            var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 1280
+            val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             retriever.release()
-            if (rot ==90 || rot ==270) { val t=w; w=h; h=t }
+            if (rot == 90 || rot == 270) {
+                val t = w; w = h; h = t
+            }
 
-            val fitted = buildCompositeMask(maskBitmap,w,h,lockTop,lockBottom,lockLeft,lockRight,lockMaskEnabled,lockMode)
+            val fitted = buildCompositeMask(
+                maskBitmap, w, h,
+                lockTop, lockBottom, lockLeft, lockRight,
+                lockMaskEnabled, lockMode
+            )
             val overlay = BitmapOverlay.Builder(fitted)
-                .setOverlaySettings(OverlaySettings.Builder().setScale(1f,1f).build())
+                .setOverlaySettings(OverlaySettings.Builder().setScale(1f, 1f).build())
                 .build()
             val effect = OverlayEffect(ImmutableList.of(overlay))
 
@@ -577,6 +627,7 @@ class MainActivity : ComponentActivity() {
                 .setRemoveAudio(true)
                 .setEffects(Effects(emptyList(), ImmutableList.of<Effect>(effect)))
                 .build()
+
             val outFile = File(cacheDir, "masked.mp4")
             if (outFile.exists()) outFile.delete()
 
@@ -586,20 +637,27 @@ class MainActivity : ComponentActivity() {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         runOnUiThread {
                             saveToGallery(outFile)
-                            isBusy = false; btnRecord.isEnabled = true; btnRecord.text = "录4秒"
+                            isBusy = false
+                            btnRecord.isEnabled = true
+                            btnRecord.text = "录4秒"
                         }
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         runOnUiThread {
-                            isBusy = false; btnRecord.isEnabled = true; btnRecord.text = "录4秒"
+                            isBusy = false
+                            btnRecord.isEnabled = true
+                            btnRecord.text = "录4秒"
                             toast("合成失败: " + exportException.message)
                         }
                     }
                 }).build()
+
             transformer.start(edited, outFile.absolutePath)
         } catch (e: Exception) {
             runOnUiThread {
-                isBusy = false; btnRecord.isEnabled = true; btnRecord.text = "录4秒"
+                isBusy = false
+                btnRecord.isEnabled = true
+                btnRecord.text = "录4秒"
                 toast("处理失败: " + e.message)
             }
         }
@@ -610,36 +668,46 @@ class MainActivity : ComponentActivity() {
         top: Float, bottom: Float, left: Float, right: Float,
         enabled: Boolean, mode: String
     ): Bitmap {
-        val out = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val l = left * w
         val t = top * h
-        val r = (1f‑right)*w
-        val b = (1f‑bottom)*h
+        val r = (1f - right) * w
+        val b = (1f - bottom) * h
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
         if (mode == "frame") {
             val black = Paint().apply { color = Color.BLACK }
-            c.drawRect(0f,0f,w.toFloat(),t,black)
-            c.drawRect(0f,b,w.toFloat(),h.toFloat(),black)
-            c.drawRect(0f,t,l,b,black)
-            c.drawRect(r,t,w.toFloat(),b,black)
+            c.drawRect(0f, 0f, w.toFloat(), t, black)
+            c.drawRect(0f, b, w.toFloat(), h.toFloat(), black)
+            c.drawRect(0f, t, l, b, black)
+            c.drawRect(r, t, w.toFloat(), b, black)
         }
+
         if (enabled) {
             c.save()
-            c.clipRect(l,t,r,b)
-            c.drawBitmap(mask, Rect(0,0,mask.width,mask.height), RectF(0f,0f,w.toFloat(),h.toFloat()), paint)
+            c.clipRect(l, t, r, b)
+            c.drawBitmap(
+                mask,
+                Rect(0, 0, mask.width, mask.height),
+                RectF(0f, 0f, w.toFloat(), h.toFloat()),
+                paint
+            )
             c.restore()
         }
         return out
     }
 
-    private fun createDefaultMask(w: Int =1080, h: Int=1920): Bitmap {
-        val bmp = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+    private fun createDefaultMask(w: Int = 1080, h: Int = 1920): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(Color.BLACK)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        c.drawRoundRect(RectF(w*0.18f, h*0.22f, w*0.82f, h*0.78f),80f,80f,p)
+        c.drawRoundRect(
+            RectF(w * 0.18f, h * 0.22f, w * 0.82f, h * 0.78f),
+            80f, 80f, p
+        )
         return bmp
     }
 
@@ -650,23 +718,30 @@ class MainActivity : ComponentActivity() {
             try {
                 val w = previewView.width
                 val h = previewView.height
-                if (w>0 && h>0) {
-                    val full = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+                if (w > 0 && h > 0) {
+                    val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(full)
                     previewView.bitmap?.let { bmp ->
-                        canvas.drawBitmap(bmp,null,Rect(0,0,w,h),Paint(Paint.FILTER_BITMAP_FLAG))
+                        canvas.drawBitmap(
+                            bmp, null,
+                            Rect(0, 0, w, h),
+                            Paint(Paint.FILTER_BITMAP_FLAG)
+                        )
                     }
                     maskOverlayView.draw(canvas)
-                    val targetW =480
-                    val targetH = (targetW.toFloat()*h/w).toInt().coerceAtLeast(1)
+                    val targetW = 480
+                    val targetH = (targetW.toFloat() * h / w).toInt().coerceAtLeast(1)
                     val scaled = Bitmap.createScaledBitmap(full, targetW, targetH, true)
                     val baos = ByteArrayOutputStream()
-                    scaled.compress(Bitmap.CompressFormat.JPEG,65,baos)
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 65, baos)
                     bytes = baos.toByteArray()
                     full.recycle()
                     scaled.recycle()
                 }
-            } catch (_:Exception){} finally { latch.countDown() }
+            } catch (_: Exception) {
+            } finally {
+                latch.countDown()
+            }
         }
         latch.await(600, TimeUnit.MILLISECONDS)
         return bytes
@@ -677,8 +752,8 @@ class MainActivity : ComponentActivity() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME,name)
-                    put(MediaStore.Video.Media.MIME_TYPE,"video/mp4")
+                    put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
                     put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/MagicCam")
                 }
                 val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
@@ -691,10 +766,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val dir = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
-            val dest = File(dir,name)
-            file.copyTo(dest, overwrite=true)
+            val dest = File(dir, name)
+            file.copyTo(dest, overwrite = true)
             toast("已保存: " + dest.absolutePath)
-        } catch (e:Exception) {
+        } catch (e: Exception) {
             toast("保存失败: " + e.message)
         }
     }
@@ -704,13 +779,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshOverlay() {
-        maskOverlayView.setParams(cutTop,cutBottom,cutLeft,cutRight,maskEnabled,cutMode)
+        maskOverlayView.setParams(cutTop, cutBottom, cutLeft, cutRight, maskEnabled, cutMode)
     }
 
     inner class RatioFrameLayout(context: Context) : FrameLayout(context) {
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val w = MeasureSpec.getSize(widthMeasureSpec)
-            val h = (w *16f /9f).toInt()
+            val h = (w * 16f / 9f).toInt()
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
@@ -720,40 +795,57 @@ class MainActivity : ComponentActivity() {
 
     inner class MaskOverlayView(context: Context) : View(context) {
         private var maskBmp: Bitmap? = null
-        private var cTop =0f
-        private var cBottom =0f
-        private var cLeft =0f
-        private var cRight =0f
+        private var cTop = 0f
+        private var cBottom = 0f
+        private var cLeft = 0f
+        private var cRight = 0f
         private var cEnabled = true
         private var cMode = "mask"
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         private val blackPaint = Paint().apply { color = Color.BLACK }
 
-        fun setMaskBitmap(bmp: Bitmap) { maskBmp = bmp; invalidate() }
-        fun setParams(t:Float,b:Float,l:Float,r:Float,en:Boolean,m:String) {
-            cTop = t; cBottom = b; cLeft = l; cRight = r; cEnabled = en; cMode = m
+        fun setMaskBitmap(bmp: Bitmap) {
+            maskBmp = bmp
             invalidate()
         }
+
+        fun setParams(t: Float, b: Float, l: Float, r: Float, en: Boolean, m: String) {
+            cTop = t
+            cBottom = b
+            cLeft = l
+            cRight = r
+            cEnabled = en
+            cMode = m
+            invalidate()
+        }
+
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat()
             val h = height.toFloat()
-            if (w<=0f || h<=0f) return
+            if (w <= 0f || h <= 0f) return
             val l = cLeft * w
             val t = cTop * h
-            val r = (1f‑cRight)*w
-            val b = (1f‑cBottom)*h
+            val r = (1f - cRight) * w
+            val b = (1f - cBottom) * h
+
             if (cMode == "frame") {
-                canvas.drawRect(0f,0f,w,t,blackPaint)
-                canvas.drawRect(0f,b,w,h,blackPaint)
-                canvas.drawRect(0f,t,l,b,blackPaint)
-                canvas.drawRect(r,t,w,b,blackPaint)
+                canvas.drawRect(0f, 0f, w, t, blackPaint)
+                canvas.drawRect(0f, b, w, h, blackPaint)
+                canvas.drawRect(0f, t, l, b, blackPaint)
+                canvas.drawRect(r, t, w, b, blackPaint)
             }
+
             val bmp = maskBmp
             if (cEnabled && bmp != null) {
                 canvas.save()
-                canvas.clipRect(l,t,r,b)
-                canvas.drawBitmap(bmp, Rect(0,0,bmp.width,bmp.height), RectF(0f,0f,w,h), paint)
+                canvas.clipRect(l, t, r, b)
+                canvas.drawBitmap(
+                    bmp,
+                    Rect(0, 0, bmp.width, bmp.height),
+                    RectF(0f, 0f, w, h),
+                    paint
+                )
                 canvas.restore()
             }
         }
@@ -763,14 +855,16 @@ class MainActivity : ComponentActivity() {
         private fun checkPin(session: IHTTPSession): Boolean {
             return session.parameters["pin"]?.firstOrNull() == pinCode
         }
+
         private fun okJson(json: String): Response {
-            return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf‑8", json)
+            return newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", json)
         }
+
         override fun serve(session: IHTTPSession): Response {
             val uri = session.uri
             if (uri == "/") {
                 val html = remoteHtml()
-                return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf‑8", html)
+                return newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", html)
             }
             if (!checkPin(session)) {
                 return newFixedLengthResponse(Response.Status.UNAUTHORIZED, "text/plain", "PIN错误")
@@ -781,7 +875,10 @@ class MainActivity : ComponentActivity() {
                     if (jpeg == null) {
                         newFixedLengthResponse(Response.Status.NO_CONTENT, "text/plain", "")
                     } else {
-                        newFixedLengthResponse(Response.Status.OK, "image/jpeg", ByteArrayInputStream(jpeg), jpeg.size.toLong())
+                        newFixedLengthResponse(
+                            Response.Status.OK, "image/jpeg",
+                            ByteArrayInputStream(jpeg), jpeg.size.toLong()
+                        )
                     }
                 }
                 "/api/cut" -> {
@@ -789,21 +886,205 @@ class MainActivity : ComponentActivity() {
                     val b = session.parameters["bottom"]?.firstOrNull()?.toFloatOrNull()
                     val l = session.parameters["left"]?.firstOrNull()?.toFloatOrNull()
                     val r = session.parameters["right"]?.firstOrNull()?.toFloatOrNull()
-                    if (t != null) cutTop = t.coerceIn(0f,0.95f)
-                    if (b != null) cutBottom = b.coerceIn(0f,0.95f)
-                    if (l != null) cutLeft = l.coerceIn(0f,0.95f)
-                    if (r != null) cutRight = r.coerceIn(0f,0.95f)
-                    if (cutTop + cutBottom >0.98f) cutBottom = (0.98f‑cutTop).coerceAtLeast(0f)
-                    if (cutLeft + cutRight >0.98f) cutRight = (0.98f‑cutLeft).coerceAtLeast(0f)
+                    if (t != null) cutTop = t.coerceIn(0f, 0.95f)
+                    if (b != null) cutBottom = b.coerceIn(0f, 0.95f)
+                    if (l != null) cutLeft = l.coerceIn(0f, 0.95f)
+                    if (r != null) cutRight = r.coerceIn(0f, 0.95f)
+                    if (cutTop + cutBottom > 0.98f) cutBottom = (0.98f - cutTop).coerceAtLeast(0f)
+                    if (cutLeft + cutRight > 0.98f) cutRight = (0.98f - cutLeft).coerceAtLeast(0f)
                     refreshOverlay()
                     okJson("""{"ok":true,"top":$cutTop,"bottom":$cutBottom,"left":$cutLeft,"right":$cutRight}""")
                 }
                 "/api/mode" -> {
                     val m = session.parameters["mode"]?.firstOrNull() ?: "mask"
-                    cutMode = if (m=="frame") "frame" else "mask"
+                    cutMode = if (m == "frame") "frame" else "mask"
                     refreshOverlay()
                     okJson("""{"ok":true,"mode":"$cutMode"}""")
                 }
                 "/api/toggle_mask" -> {
                     maskEnabled = !maskEnabled
-                    refresh
+                    refreshOverlay()
+                    okJson("""{"ok":true,"enabled":$maskEnabled}""")
+                }
+                "/api/switch" -> {
+                    isFront = !isFront
+                    runOnUiThread { startCamera() }
+                    okJson("""{"ok":true}""")
+                }
+                "/api/reset" -> {
+                    cutTop = 0f; cutBottom = 0f; cutLeft = 0f; cutRight = 0f
+                    refreshOverlay()
+                    okJson("""{"ok":true}""")
+                }
+                "/api/record" -> {
+                    runOnUiThread { start4SecRecording() }
+                    okJson("""{"ok":true}""")
+                }
+                else -> newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "404")
+            }
+        }
+
+        private fun remoteHtml(): String {
+            return """
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>魔术相机遥控器</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none}
+body{margin:0;background:#111;color:#fff;font-family:sans-serif;overflow:hidden}
+#wrap{position:relative;width:100vw;height:62vh;background:#000;overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.line{position:absolute;background:#00e5ff;pointer-events:auto}
+#lineTop,#lineBottom{left:0;right:0;height:22px}
+#lineLeft,#lineRight{top:0;bottom:0;width:22px}
+#lineTop:after,#lineBottom:after{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#00e5ff}
+#lineLeft:after,#lineRight:after{content:"";position:absolute;top:0;bottom:0;left:10px;width:2px;background:#00e5ff}
+#panel{padding:10px;overflow:auto;height:38vh}
+.row{display:flex;gap:8px;margin-bottom:8px}
+button{flex:1;padding:12px 6px;font-size:15px;border:0;border-radius:10px;background:#333;color:#fff}
+button.red{background:#d32f2f}
+button.blue{background:#1565c0}
+.sl{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.sl input{flex:1}
+.val{width:42px;text-align:right;color:#00e5ff}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <img id="cam" src="">
+  <div id="lineTop" class="line"></div>
+  <div id="lineBottom" class="line"></div>
+  <div id="lineLeft" class="line"></div>
+  <div id="lineRight" class="line"></div>
+</div>
+<div id="panel">
+  <div class="row">
+    <button class="red" onclick="doRecord()">录4秒</button>
+    <button class="blue" onclick="toggleMask()">遮罩开关</button>
+    <button onclick="switchCam()">切镜头</button>
+  </div>
+  <div class="row">
+    <button onclick="setMode('mask')">切遮罩</button>
+    <button onclick="setMode('frame')">切画面黑边</button>
+    <button onclick="resetCut()">重置切割</button>
+  </div>
+  <div class="sl"><span>上切</span><input id="sTop" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vTop">0%</span></div>
+  <div class="sl"><span>下切</span><input id="sBottom" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vBottom">0%</span></div>
+  <div class="sl"><span>左切</span><input id="sLeft" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vLeft">0%</span></div>
+  <div class="sl"><span>右切</span><input id="sRight" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vRight">0%</span></div>
+</div>
+<script>
+const pin = new URLSearchParams(location.search).get("pin") || "";
+const q = s => s + (s.includes("?") ? "&" : "?") + "pin=" + encodeURIComponent(pin);
+const cam = document.getElementById("cam");
+function refreshImg(){
+  cam.onload = () => { setTimeout(refreshImg, 120); };
+  cam.onerror = () => { setTimeout(refreshImg, 500); };
+  cam.src = q("/snapshot?t=" + Date.now());
+}
+refreshImg();
+let cut = {top:0, bottom:0, left:0, right:0};
+let sendTimer = null;
+function sendCut(){
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(()=>{
+    fetch(q("/api/cut?top="+cut.top+"&bottom="+cut.bottom+"&left="+cut.left+"&right="+cut.right)).catch(()=>{});
+  }, 40);
+}
+function updateUI(){
+  const w = document.getElementById("wrap");
+  const topPx = cut.top * w.clientHeight;
+  const botPx = cut.bottom * w.clientHeight;
+  const leftPx = cut.left * w.clientWidth;
+  const rightPx = cut.right * w.clientWidth;
+  document.getElementById("lineTop").style.top = (topPx - 11) + "px";
+  document.getElementById("lineBottom").style.bottom = (botPx - 11) + "px";
+  document.getElementById("lineLeft").style.left = (leftPx - 11) + "px";
+  document.getElementById("lineRight").style.right = (rightPx - 11) + "px";
+  document.getElementById("sTop").value = cut.top;
+  document.getElementById("sBottom").value = cut.bottom;
+  document.getElementById("sLeft").value = cut.left;
+  document.getElementById("sRight").value = cut.right;
+  document.getElementById("vTop").innerText = Math.round(cut.top*100)+"%";
+  document.getElementById("vBottom").innerText = Math.round(cut.bottom*100)+"%";
+  document.getElementById("vLeft").innerText = Math.round(cut.left*100)+"%";
+  document.getElementById("vRight").innerText = Math.round(cut.right*100)+"%";
+}
+function dragLine(el, type){
+  let start = 0, base = 0;
+  el.addEventListener("pointerdown", e=>{
+    el.setPointerCapture(e.pointerId);
+    const wrap = document.getElementById("wrap");
+    start = (type==="top"||type==="bottom") ? e.clientY : e.clientX;
+    base = cut[type];
+    const move = ev=>{
+      const wrap2 = document.getElementById("wrap");
+      const delta = type==="top"||type==="bottom"
+        ? (ev.clientY - start)/wrap2.clientHeight
+        : (ev.clientX - start)/wrap2.clientWidth;
+      let v = base + ((type==="bottom"||type==="right") ? -delta : delta);
+      v = Math.max(0, Math.min(0.9, v));
+      cut[type] = v;
+      if (cut.top + cut.bottom > 0.95) {
+        if (type==="top") cut.bottom = 0.95 - cut.top;
+        else cut.top = 0.95 - cut.bottom;
+      }
+      if (cut.left + cut.right > 0.95) {
+        if (type==="left") cut.right = 0.95 - cut.left;
+        else cut.left = 0.95 - cut.right;
+      }
+      updateUI();
+      sendCut();
+    };
+    const up = ev=>{
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  });
+}
+dragLine(document.getElementById("lineTop"), "top");
+dragLine(document.getElementById("lineBottom"), "bottom");
+dragLine(document.getElementById("lineLeft"), "left");
+dragLine(document.getElementById("lineRight"), "right");
+["Top","Bottom","Left","Right"].forEach(k=>{
+  document.getElementById("s"+k).addEventListener("input", e=>{
+    cut[k.toLowerCase()] = parseFloat(e.target.value);
+    updateUI(); sendCut();
+  });
+});
+function doRecord(){ fetch(q("/api/record")).catch(()=>{}); }
+function toggleMask(){ fetch(q("/api/toggle_mask")).catch(()=>{}); }
+function switchCam(){ fetch(q("/api/switch")).catch(()=>{}); }
+function resetCut(){ cut={top:0,bottom:0,left:0,right:0}; updateUI(); fetch(q("/api/reset")).catch(()=>{}); }
+function setMode(m){ fetch(q("/api/mode?mode="+m)).catch(()=>{}); }
+updateUI();
+</script>
+</body>
+</html>
+            """.trimIndent()
+        }
+    }
+}
+ENDOFFILE
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK
+        run: |
+          ls -R app/build/outputs/apk/
+          test -f app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v9-portrait-9x16
+          name: MagicCam 4秒竖屏9:16版
+          files: app/build/outputs/apk/debug/app-debug.apk
