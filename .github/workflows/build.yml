@@ -1,4 +1,5 @@
 name: Build MagicCam
+
 on:
   push:
     branches: [main]
