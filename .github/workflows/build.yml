@@ -34,17 +34,6 @@ jobs:
           yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses
           sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.5"
-
-      - name: Generate Gradle Wrapper
-        run: |
-          mkdir -p app
-          gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-
       - name: Create complete MagicMask v3.4 project
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magicmask
@@ -464,6 +453,12 @@ jobs:
               }
           }
           EOF
+
+      - name: Generate wrapper inside valid project
+        run: |
+          gradle wrapper --gradle-version 8.5
+          chmod +x gradlew
+
       - name: Build APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
