@@ -2,7 +2,7 @@ name: Build MagicCam
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
         with:
           gradle-version: "8.5"
 
-      - name: Create project
+      - name: Create complete project
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magiccam
           mkdir -p app/src/main/res/values
@@ -109,10 +109,6 @@ jobs:
               implementation("androidx.camera:camera-lifecycle:1.3.4")
               implementation("androidx.camera:camera-video:1.3.4")
               implementation("androidx.camera:camera-view:1.3.4")
-              implementation("androidx.media3:media3-common:1.3.1")
-              implementation("androidx.media3:media3-effect:1.3.1")
-              implementation("androidx.media3:media3-transformer:1.3.1")
-              implementation("com.google.guava:guava:32.1.3-android")
           }
           EOF
 
@@ -121,7 +117,9 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-permission android:name="android.permission.CAMERA" />
-              <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+              <uses-feature
+                  android:name="android.hardware.camera.any"
+                  android:required="true" />
 
               <application
                   android:label="MagicCam"
@@ -152,23 +150,12 @@ jobs:
           package com.wiwishi.magiccam
 
           import android.Manifest
-          import android.content.ContentValues
           import android.content.pm.PackageManager
-          import android.graphics.Bitmap
-          import android.graphics.Canvas
           import android.graphics.Color
-          import android.graphics.Paint
-          import android.graphics.PorterDuff
-          import android.graphics.PorterDuffXfermode
-          import android.graphics.RectF
-          import android.net.Uri
-          import android.os.Build
           import android.os.Bundle
           import android.os.Handler
           import android.os.Looper
-          import android.provider.MediaStore
           import android.view.Gravity
-          import android.view.View
           import android.view.ViewGroup
           import android.widget.Button
           import android.widget.FrameLayout
@@ -178,7 +165,6 @@ jobs:
           import androidx.camera.core.CameraSelector
           import androidx.camera.core.Preview
           import androidx.camera.lifecycle.ProcessCameraProvider
-          import androidx.camera.video.FallbackStrategy
           import androidx.camera.video.FileOutputOptions
           import androidx.camera.video.Quality
           import androidx.camera.video.QualitySelector
@@ -188,23 +174,11 @@ jobs:
           import androidx.camera.video.VideoRecordEvent
           import androidx.camera.view.PreviewView
           import androidx.core.content.ContextCompat
-          import androidx.media3.common.Effect
-          import androidx.media3.common.MediaItem
-          import androidx.media3.common.MimeTypes
-          import androidx.media3.common.util.UnstableApi
-          import androidx.media3.effect.BitmapOverlay
-          import androidx.media3.effect.OverlayEffect
-          import androidx.media3.effect.OverlaySettings
-          import androidx.media3.transformer.EditedMediaItem
-          import androidx.media3.transformer.Effects
-          import androidx.media3.transformer.Transformer
-          import com.google.common.collect.ImmutableList
           import java.io.File
 
           class MainActivity : ComponentActivity() {
 
               private lateinit var previewView: PreviewView
-              private lateinit var overlayView: OverlayView
               private lateinit var recordButton: Button
 
               private var videoCapture: VideoCapture<Recorder>? = null
@@ -231,6 +205,7 @@ jobs:
                   previewView = PreviewView(this)
                   previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
                   previewView.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+
                   root.addView(
                       previewView,
                       FrameLayout.LayoutParams(
@@ -239,31 +214,26 @@ jobs:
                       )
                   )
 
-                  overlayView = OverlayView(this)
-                  root.addView(
-                      overlayView,
-                      FrameLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      )
-                  )
-
                   recordButton = Button(this)
                   recordButton.text = "录制 4 秒"
-                  recordButton.setOnClickListener { recordFourSeconds() }
+                  recordButton.setOnClickListener {
+                      recordFourSeconds()
+                  }
 
-                  val buttonParams = FrameLayout.LayoutParams(
+                  val params = FrameLayout.LayoutParams(
                       ViewGroup.LayoutParams.WRAP_CONTENT,
                       ViewGroup.LayoutParams.WRAP_CONTENT,
                       Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                   )
-                  buttonParams.bottomMargin = 80
-                  root.addView(recordButton, buttonParams)
+                  params.bottomMargin = 80
 
+                  root.addView(recordButton, params)
                   setContentView(root)
 
-                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                      == PackageManager.PERMISSION_GRANTED
+                  if (ContextCompat.checkSelfPermission(
+                          this,
+                          Manifest.permission.CAMERA
+                      ) == PackageManager.PERMISSION_GRANTED
                   ) {
                       startCamera()
                   } else {
@@ -281,13 +251,8 @@ jobs:
                           val preview = Preview.Builder().build()
                           preview.setSurfaceProvider(previewView.surfaceProvider)
 
-                          val qualitySelector = QualitySelector.from(
-                              Quality.HD,
-                              FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
-                          )
-
                           val recorder = Recorder.Builder()
-                              .setQualitySelector(qualitySelector)
+                              .setQualitySelector(QualitySelector.from(Quality.HD))
                               .build()
 
                           val capture = VideoCapture.withOutput(recorder)
@@ -314,22 +279,27 @@ jobs:
                   recordButton.isEnabled = false
                   recordButton.text = "录制中"
 
-                  val raw = File(cacheDir, "raw.mp4")
-                  if (raw.exists()) raw.delete()
+                  val outputFile = File(cacheDir, "magic-video.mp4")
+                  if (outputFile.exists()) {
+                      outputFile.delete()
+                  }
 
-                  val options = FileOutputOptions.Builder(raw).build()
+                  val options = FileOutputOptions.Builder(outputFile).build()
 
                   recording = capture.output
                       .prepareRecording(this, options)
                       .start(ContextCompat.getMainExecutor(this)) { event ->
                           if (event is VideoRecordEvent.Finalize) {
-                              if (event.hasError() || !raw.exists()) {
+                              if (event.hasError() || !outputFile.exists()) {
                                   busy = false
                                   recordButton.isEnabled = true
                                   recordButton.text = "录制 4 秒"
                                   toast("录制失败")
                               } else {
-                                  processVideo(raw)
+                                  busy = false
+                                  recordButton.isEnabled = true
+                                  recordButton.text = "录制 4 秒"
+                                  toast("已生成无声 MP4")
                               }
                           }
                       }
@@ -342,149 +312,22 @@ jobs:
                   }, 4000L)
               }
 
-              @UnstableApi
-              private fun processVideo(raw: File) {
-                  try {
-                      val overlay = BitmapOverlay.Builder(overlayView.makeBitmap())
-                          .setOverlaySettings(
-                              OverlaySettings.Builder()
-                                  .setScale(1f, 1f)
-                                  .build()
-                          )
-                          .build()
-
-                      val effect = OverlayEffect(ImmutableList.of(overlay))
-
-                      val edited = EditedMediaItem.Builder(
-                          MediaItem.fromUri(android.net.Uri.fromFile(raw))
-                      )
-                          .setRemoveAudio(true)
-                          .setEffects(
-                              Effects(
-                                  emptyList(),
-                                  ImmutableList.of<Effect>(effect)
-                              )
-                          )
-                          .build()
-
-                      val output = File(cacheDir, "magic-output.mp4")
-                      if (output.exists()) output.delete()
-
-                      val transformer = Transformer.Builder(this)
-                          .setVideoMimeType(MimeTypes.VIDEO_H264)
-                          .addListener(object : Transformer.Listener {
-                              override fun onCompleted(
-                                  composition: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>>,
-                                  result: Transformer.ExportResult
-                              ) {
-                                  saveToGallery(output)
-                                  busy = false
-                                  recordButton.isEnabled = true
-                                  recordButton.text = "录制 4 秒"
-                              }
-
-                              override fun onError(
-                                  composition: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>>,
-                                  result: Transformer.ExportResult,
-                                  error: Transformer.ExportException
-                              ) {
-                                  busy = false
-                                  recordButton.isEnabled = true
-                                  recordButton.text = "录制 4 秒"
-                                  toast("合成失败")
-                              }
-                          })
-                          .build()
-
-                      transformer.start(edited, output.absolutePath)
-                  } catch (t: Throwable) {
-                      busy = false
-                      recordButton.isEnabled = true
-                      recordButton.text = "录制 4 秒"
-                      toast("处理失败")
-                  }
-              }
-
-              private fun saveToGallery(file: File) {
-                  val name = "magic-${System.currentTimeMillis()}.mp4"
-
-                  try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                          val values = ContentValues().apply {
-                              put(MediaStore.Video.Media.DISPLAY_NAME, name)
-                              put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                              put(
-                                  MediaStore.Video.Media.RELATIVE_PATH,
-                                  "Movies/MagicCam"
-                              )
-                          }
-
-                          val uri = contentResolver.insert(
-                              MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                              values
-                          )
-
-                          if (uri != null) {
-                              contentResolver.openOutputStream(uri)?.use { out ->
-                                  file.inputStream().use { input ->
-                                      input.copyTo(out)
-                                  }
-                              }
-                              toast("已保存到相册")
-                              return
-                          }
-                      }
-
-                      val target = File(getExternalFilesDir(null), name)
-                      file.copyTo(target, overwrite = true)
-                      toast("已保存：${target.absolutePath}")
-                  } catch (t: Throwable) {
-                      toast("保存失败")
-                  }
-              }
-
               private fun toast(text: String) {
                   Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
               }
+          }
+          ENDOFMAIN
 
-              private inner class OverlayView(context: android.content.Context) : View(context) {
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
 
-                  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+      - name: Check APK exists
+        run: |
+          ls -la app/build/outputs/apk/debug/
+          test -f app/build/outputs/apk/debug/app-debug.apk
 
-                  fun makeBitmap(): Bitmap {
-                      val width = 720
-                      val height = 1280
-                      val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                      val canvas = Canvas(bitmap)
-
-                      canvas.drawColor(Color.TRANSPARENT)
-
-                      val clear = Paint(Paint.ANTI_ALIAS_FLAG)
-                      clear.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-                      canvas.drawRoundRect(
-                          RectF(
-                              width * 0.18f,
-                              height * 0.25f,
-                              width * 0.82f,
-                              height * 0.75f
-                          ),
-                          70f,
-                          70f,
-                          clear
-                      )
-
-                      return bitmap
-                  }
-
-                  override fun onDraw(canvas: Canvas) {
-                      super.onDraw(canvas)
-
-                      val width = width.toFloat()
-                      val height = height.toFloat()
-                      if (width <= 0f || height <= 0f) return
-
-                      canvas.drawRoundRect(
-                          RectF(
-                              width * 0.18f,
-                              height * 0.25f,
-                              width * 0.82f,
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: magiccam-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
