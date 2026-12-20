@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Android SDK manually (fixed license broken‑pipe)
+      - name: Install Android SDK manually
         run: |
           mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
           cd "${ANDROID_SDK_ROOT}/cmdline-tools"
@@ -32,7 +32,7 @@ jobs:
           mv cmdline-tools latest
           export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
 
-          # 手动写入SDK license hash，彻底禁用交互式确认
+          # 手动写入license哈希，避开交互式 yes | sdkmanager --licenses
           mkdir -p "${ANDROID_SDK_ROOT}/licenses"
           echo "24333f8a63b6825ea9c5514f83c2829b009b1bf5" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-license"
           echo "84831b94096486a5330e22ea829be660900b2d2d" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-preview-license"
@@ -40,7 +40,7 @@ jobs:
 
           sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Create complete MagicMask v3.4 project files
+      - name: Create complete MagicMask v3.4 project
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magicmask
           mkdir -p app/src/main/res/values
@@ -460,13 +460,15 @@ jobs:
           }
           EOF
 
-      - name: Generate gradle wrapper (after full project created)
+      - name: Generate gradle wrapper
         run: |
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
 
-      - name: Build APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Build APK (unset ANDROID_HOME avoid sdk conflict)
+        run: |
+          unset ANDROID_HOME
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Check APK exists
         run: |
