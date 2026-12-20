@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+      GRADLE_VER: "8.5"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,6 +23,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Download fixed Gradle ${{ env.GRADLE_VER }} binary
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-${{ env.GRADLE_VER }}-bin.zip -o gradle-bin.zip
+          unzip -q gradle-bin.zip
+          export PATH="${PWD}/gradle-${{ env.GRADLE_VER }}/bin:${PATH}"
+          gradle --version
 
       - name: Install Android SDK
         run: |
@@ -442,9 +450,10 @@ jobs:
           }
           EOF
 
-      - name: Generate gradle wrapper
+      - name: Generate gradle wrapper (exact 8.5)
         run: |
-          gradle wrapper --gradle-version 8.5
+          export PATH="${PWD}/gradle-${{ env.GRADLE_VER }}/bin:${PATH}"
+          gradle wrapper --gradle-version ${{ env.GRADLE_VER }}
           chmod +x gradlew
 
       - name: Build APK
