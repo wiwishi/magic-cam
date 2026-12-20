@@ -4,9 +4,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,8 +23,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK manually
+        run: |
+          mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
+          cd "${ANDROID_SDK_ROOT}/cmdline-tools"
+          curl -sL -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+          unzip -q tools.zip
+          mv cmdline-tools latest
+          export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
+          yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses
+          sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -119,7 +133,7 @@ jobs:
           }
           EOF
 
-          # AndroidManifest.xml 补齐权限：CAMERA、录音、网络、媒体
+          # AndroidManifest.xml
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -194,12 +208,11 @@ jobs:
           </adaptive-icon>
           EOF
 
-          # activity_main.xml：外层自定义遮罩绘制OverlayLayout，包裹PreviewView
+          # activity_main.xml
           cat > app/src/main/res/layout/activity_main.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <com.wiwishi.magicmask.OverlayLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res-auto"
               android:id="@+id/overlayRoot"
               android:layout_width="match_parent"
               android:layout_height="match_parent">
@@ -210,11 +223,11 @@ jobs:
                   android:layout_height="match_parent"/>
 
               <android.widget.SeekBar android:id="@+id/seekAngle" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="140dp"
-                  app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
               <android.widget.SeekBar android:id="@+id/seekPosX" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="90dp"
-                  app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
               <android.widget.SeekBar android:id="@+id/seekPosY" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="40dp"
-                  app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
 
               <TextView android:id="@+id/tvHint" android:text="v3.4" android:textColor="#ffffff" android:textSize="14sp"
                   android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"/>
@@ -226,7 +239,7 @@ jobs:
 
           touch app/proguard-rules.pro
 
-          # OverlayLayout.kt：自定义叠加层，实现画线，HOST不绘制，CLIENT/单机绘制
+          # OverlayLayout.kt
           cat > app/src/main/java/com/wiwishi/magicmask/OverlayLayout.kt <<'EOF'
           package com.wiwishi.magicmask
           import android.content.Context
@@ -274,7 +287,7 @@ jobs:
           }
           EOF
 
-          # MainActivity.kt 完整
+          # MainActivity.kt
           cat > app/src/main/java/com/wiwishi/magicmask/MainActivity.kt <<'EOF'
           package com.wiwishi.magicmask
           import android.Manifest
@@ -314,15 +327,12 @@ jobs:
               private var cutPosX:Float=0.5f
               private var cutPosY:Float=0.5f
 
-              // 预览/回放统一变换矩阵 9:16居中裁切
               val targetAspect = 9f / 16f
               var viewTransform = Matrix()
 
               private val mainHandler=Handler(Looper.getMainLooper())
               private val autoRecordDelayMs=700L
               private var autoRecordRunnable:Runnable?=null
-
-              // 4秒环形帧缓存 ByteBuffer 示例容器，你后续扩展内存回放
               private val frameRingBuffer = mutableListOf<ByteBuffer>()
 
               private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { map ->
@@ -388,7 +398,6 @@ jobs:
                   seekAngle.visibility = if(showUi) android.view.View.VISIBLE else android.view.View.GONE
                   seekPosX.visibility = if(showUi) android.view.View.VISIBLE else android.view.View.GONE
                   seekPosY.visibility = if(showUi) android.view.View.VISIBLE else android.view.View.GONE
-                  // HOST=false不画线；CLIENT/STANDALONE=true画线
                   overlayRoot.updateParam(cutAngle,cutPosX,cutPosY, showUi)
               }
 
@@ -399,10 +408,7 @@ jobs:
                   }
               }
 
-              // -------- TCP 网络骨架，归一化坐标输出 --------
               private fun sendParamToHost(){
-                  // JSON: {"angle":cutAngle,"px":cutPosX,"py":cutPosY}
-                  // TODO:实现TCP Socket发送到主播机IP
               }
 
               private fun scheduleAutoRecord(){
@@ -412,7 +418,6 @@ jobs:
               }
 
               private fun triggerRecord4s(){
-                  // TODO：4秒内存帧采集，填入frameRingBuffer，乒乓回放
               }
 
               private fun startCamera(){
@@ -437,7 +442,6 @@ jobs:
                           .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                           .build()
                       imageAnalysis.setAnalyzer(ContextCompat.getMainExecutor(this)) { imageProxy ->
-                          // TODO：取出图像帧，存入环形缓冲区 frameRingBuffer
                           imageProxy.close()
                       }
                       this.imageAnalysis = imageAnalysis
