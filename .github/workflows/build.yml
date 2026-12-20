@@ -24,14 +24,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Download fixed Gradle ${{ env.GRADLE_VER }} binary
-        run: |
-          curl -sL https://services.gradle.org/distributions/gradle-${{ env.GRADLE_VER }}-bin.zip -o gradle-bin.zip
-          unzip -q gradle-bin.zip
-          export PATH="${PWD}/gradle-${{ env.GRADLE_VER }}/bin:${PATH}"
-          gradle --version
-
-      - name: Install Android SDK
+      - name: Prepare Android SDK (real license accept, ignore broken‑pipe)
         run: |
           mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
           cd "${ANDROID_SDK_ROOT}/cmdline-tools"
@@ -40,14 +33,20 @@ jobs:
           mv cmdline-tools latest
           export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
 
-          mkdir -p "${ANDROID_SDK_ROOT}/licenses"
-          echo "24333f8a63b6825ea9c5514f83c2829b009b1bf5" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-license"
-          echo "84831b94096486a5330e22ea829be660900b2d2d" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-preview-license"
-          echo "d975f751698a77b662f1254ddbeed3901e976f5a" > "${ANDROID_SDK_ROOT}/licenses/google-gdk-license"
+          set +o pipefail
+          yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses
+          set -o pipefail
 
           sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Generate whole project
+      - name: Download fixed Gradle ${{ env.GRADLE_VER }}
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-${{ env.GRADLE_VER }}-bin.zip -o gradle-bin.zip
+          unzip -q gradle-bin.zip
+          export PATH="${PWD}/gradle-${{ env.GRADLE_VER }}/bin:${PATH}"
+          gradle --version
+
+      - name: Generate whole project source
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magicmask
           mkdir -p app/src/main/res/values
@@ -450,7 +449,7 @@ jobs:
           }
           EOF
 
-      - name: Generate gradle wrapper (exact 8.5)
+      - name: Generate gradle wrapper
         run: |
           export PATH="${PWD}/gradle-${{ env.GRADLE_VER }}/bin:${PATH}"
           gradle wrapper --gradle-version ${{ env.GRADLE_VER }}
@@ -461,7 +460,12 @@ jobs:
           unset ANDROID_HOME
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK
+      - name: Check APK exists
+        run: |
+          ls -la app/build/outputs/apk/debug/
+          test -f app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: magicmask-v3.4-apk
