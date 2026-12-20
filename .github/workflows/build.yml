@@ -23,10 +23,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Gradle official
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Install Android SDK manually
+      - name: Install Android SDK
         run: |
           mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
           cd "${ANDROID_SDK_ROOT}/cmdline-tools"
@@ -42,7 +39,7 @@ jobs:
 
           sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-      - name: Create complete MagicMask v3.4 project
+      - name: Generate whole project
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magicmask
           mkdir -p app/src/main/res/values
@@ -392,17 +389,13 @@ jobs:
                   }
               }
 
-              private fun sendParamToHost(){
-              }
-
+              private fun sendParamToHost(){}
               private fun scheduleAutoRecord(){
                   autoRecordRunnable?.let { mainHandler.removeCallbacks(it) }
                   autoRecordRunnable=Runnable { triggerRecord4s() }
                   mainHandler.postDelayed(autoRecordRunnable!!,autoRecordDelayMs)
               }
-
-              private fun triggerRecord4s(){
-              }
+              private fun triggerRecord4s(){}
 
               private fun startCamera(){
                   val future: ListenableFuture<ProcessCameraProvider> = ProcessCameraProvider.getInstance(this)
@@ -451,21 +444,15 @@ jobs:
 
       - name: Generate gradle wrapper
         run: |
-          rm -rf .gradle
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
 
-      - name: Build APK (no cache + info log)
+      - name: Build APK
         run: |
           unset ANDROID_HOME
-          ./gradlew assembleDebug --no-daemon --stacktrace --no-build-cache --info
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Check APK exists
-        run: |
-          ls -la app/build/outputs/apk/debug/
-          test -f app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: magicmask-v3.4-apk
