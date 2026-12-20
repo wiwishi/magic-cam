@@ -1,861 +1,490 @@
 name: Build MagicCam
+
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Setup Android SDK
         run: |
-          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$ANDROID_SDK" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK" >> $GITHUB_ENV
-          SDKMANAGER=$(find "$ANDROID_SDK" -name sdkmanager 2>/dev/null | head -n 1)
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || true
-          fi
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          SM=$(find "$SDK_DIR" -name sdkmanager -type f | head -n 1)
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.5'
+          gradle-version: "8.5"
 
-      - name: Generate local debug keystore
-        run: |
-          if [ ! -f keystore.jks ]; then
-            keytool -genkeypair -v -keystore keystore.jks \
-              -storepass magic123 -keypass magic123 \
-              -alias app -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=MagicCam"
-          fi
-
-      - name: Generate whole project
+      - name: Create project
         run: |
           mkdir -p app/src/main/java/com/wiwishi/magiccam
-          mkdir -p app/src/main/res
+          mkdir -p app/src/main/res/values
 
-          cat << 'EOF' > settings.gradle.kts
+          cat > settings.gradle.kts <<'EOF'
           pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
           }
           rootProject.name = "MagicCam"
           include(":app")
           EOF
 
-          cat << 'EOF' > build.gradle.kts
+          cat > build.gradle.kts <<'EOF'
           buildscript {
-              repositories { google(); mavenCentral() }
+              repositories {
+                  google()
+                  mavenCentral()
+              }
               dependencies {
                   classpath("com.android.tools.build:gradle:8.2.2")
                   classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22")
               }
           }
-          allprojects { repositories { google(); mavenCentral() } }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           EOF
 
-          cat << 'EOF' > gradle.properties
+          cat > gradle.properties <<'EOF'
           android.useAndroidX=true
-          android.builder.sdkDownload=true
-          android.builder.sdkDownload.acceptLicense=true
           org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
-          kotlin.jvm.target.validation.mode=IGNORE
           EOF
 
-          cat << 'EOF' > app/build.gradle.kts
+          cat > app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
           }
+
           android {
               namespace = "com.wiwishi.magiccam"
               compileSdk = 34
+
               defaultConfig {
                   applicationId = "com.wiwishi.magiccam"
                   minSdk = 26
                   targetSdk = 34
-                  versionCode = 9
-                  versionName = "1.7‑portrait‑9x16"
+                  versionCode = 1
+                  versionName = "1.0"
               }
-              signingConfigs {
-                  create("ks") {
-                      storeFile = rootProject.file("keystore.jks")
-                      storePassword = "magic123"
-                      keyAlias = "app"
-                      keyPassword = "magic123"
-                  }
-              }
-              buildTypes {
-                  getByName("debug") { signingConfig = signingConfigs.getByName("ks") }
-                  getByName("release") { signingConfig = signingConfigs.getByName("ks"); isMinifyEnabled = false }
-              }
+
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
-              kotlinOptions { jvmTarget = "17" }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
           }
+
           dependencies {
-              implementation("androidx.core:core‑ktx:1.12.0")
-              implementation("androidx.activity:activity‑ktx:1.8.2")
-              implementation("androidx.camera:camera‑core:1.3.4")
-              implementation("androidx.camera:camera‑camera2:1.3.4")
-              implementation("androidx.camera:camera‑lifecycle:1.3.4")
-              implementation("androidx.camera:camera‑video:1.3.4")
-              implementation("androidx.camera:camera‑view:1.3.4")
-              implementation("androidx.media3:media3‑transformer:1.3.1")
-              implementation("androidx.media3:media3‑effect:1.3.1")
-              implementation("androidx.media3:media3‑common:1.3.1")
-              implementation("org.nanohttpd:nanohttpd:2.3.1")
-              implementation("com.google.guava:guava:32.1.3‑android")
+              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.activity:activity-ktx:1.8.2")
+              implementation("androidx.camera:camera-core:1.3.4")
+              implementation("androidx.camera:camera-camera2:1.3.4")
+              implementation("androidx.camera:camera-lifecycle:1.3.4")
+              implementation("androidx.camera:camera-video:1.3.4")
+              implementation("androidx.camera:camera-view:1.3.4")
+              implementation("androidx.media3:media3-common:1.3.1")
+              implementation("androidx.media3:media3-effect:1.3.1")
+              implementation("androidx.media3:media3-transformer:1.3.1")
+              implementation("com.google.guava:guava:32.1.3-android")
           }
           EOF
 
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf‑8"?>
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses‑permission android:name="android.permission.CAMERA"/>
-              <uses‑permission android:name="android.permission.INTERNET"/>
-              <uses‑permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-              <uses‑feature android:name="android.hardware.camera.any" android:required="true"/>
+
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+
               <application
-                  android:label="魔术相机4秒竖屏版"
+                  android:label="MagicCam"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
-                  android:usesCleartextTraffic="true"
                   android:allowBackup="false">
+
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
                       android:screenOrientation="portrait">
-                      <intent‑filter>
-                          <action android:name="android.intent.action.MAIN"/>
-                          <category android:name="android.intent.category.LAUNCHER"/>
-                      </intent‑filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
                   </activity>
               </application>
           </manifest>
           EOF
 
-          cat > app/src/main/java/com/wiwishi/magiccam/MainActivity.kt <<'ENDOFFILE'
-package com.wiwishi.magiccam
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">MagicCam</string>
+          </resources>
+          EOF
 
-import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.ContentValues
-import android.content.Context
-import android.content.pm.PackageManager
-import android.graphics.*
-import android.media.MediaMetadataRetriever
-import android.net.Uri
-import android.os.*
-import android.provider.MediaStore
-import android.provider.Settings
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.*
-import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.AspectRatio
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.FallbackStrategy
-import androidx.camera.video.FileOutputOptions
-import androidx.camera.video.Quality
-import androidx.camera.video.QualitySelector
-import androidx.camera.video.Recorder
-import androidx.camera.video.Recording
-import androidx.camera.video.VideoCapture
-import androidx.camera.view.PreviewView
-import androidx.core.content.ContextCompat
-import androidx.media3.common.Effect
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.BitmapOverlay
-import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.OverlaySettings
-import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.Effects
-import androidx.media3.transformer.Transformer
-import com.google.common.collect.ImmutableList
-import fi.iki.elonen.NanoHTTPD
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.net.Inet4Address
-import java.net.NetworkInterface
-import java.security.MessageDigest
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
+          cat > app/src/main/java/com/wiwishi/magiccam/MainActivity.kt <<'ENDOFMAIN'
+          package com.wiwishi.magiccam
 
-@androidx.annotation.OptIn(UnstableApi::class)
-class MainActivity : ComponentActivity() {
-    companion object {
-        private const val LICENSE_SECRET = "MAGIC_CAM_LIFE_2026_SECRET"
-    }
+          import android.Manifest
+          import android.content.ContentValues
+          import android.content.pm.PackageManager
+          import android.graphics.Bitmap
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.PorterDuff
+          import android.graphics.PorterDuffXfermode
+          import android.graphics.RectF
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.provider.MediaStore
+          import android.view.Gravity
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.FrameLayout
+          import android.widget.Toast
+          import androidx.activity.ComponentActivity
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.camera.core.CameraSelector
+          import androidx.camera.core.Preview
+          import androidx.camera.lifecycle.ProcessCameraProvider
+          import androidx.camera.video.FallbackStrategy
+          import androidx.camera.video.FileOutputOptions
+          import androidx.camera.video.Quality
+          import androidx.camera.video.QualitySelector
+          import androidx.camera.video.Recorder
+          import androidx.camera.video.Recording
+          import androidx.camera.video.VideoCapture
+          import androidx.camera.video.VideoRecordEvent
+          import androidx.camera.view.PreviewView
+          import androidx.core.content.ContextCompat
+          import androidx.media3.common.Effect
+          import androidx.media3.common.MediaItem
+          import androidx.media3.common.MimeTypes
+          import androidx.media3.common.util.UnstableApi
+          import androidx.media3.effect.BitmapOverlay
+          import androidx.media3.effect.OverlayEffect
+          import androidx.media3.effect.OverlaySettings
+          import androidx.media3.transformer.EditedMediaItem
+          import androidx.media3.transformer.Effects
+          import androidx.media3.transformer.Transformer
+          import com.google.common.collect.ImmutableList
+          import java.io.File
 
-    private lateinit var previewView: PreviewView
-    private lateinit var maskOverlayView: MaskOverlayView
-    private lateinit var btnRecord: Button
-    private lateinit var btnPick: Button
-    private lateinit var btnSwitch: Button
-    private lateinit var lockView: LinearLayout
-    private lateinit var codeInput: EditText
-    private lateinit var remoteInfoText: TextView
+          class MainActivity : ComponentActivity() {
 
-    private var videoCapture: VideoCapture<Recorder>? = null
-    private var activeRecording: Recording? = null
-    private var maskBitmap: Bitmap = createDefaultMask()
-    private var isFront = true
-    private var isBusy = false
-    private var isActivated = false
-    private var server: ControlServer? = null
-    private var pinCode = "1234"
+              private lateinit var previewView: PreviewView
+              private lateinit var overlayView: OverlayView
+              private lateinit var recordButton: Button
 
-    @Volatile private var cutTop = 0f
-    @Volatile private var cutBottom = 0f
-    @Volatile private var cutLeft = 0f
-    @Volatile private var cutRight = 0f
-    @Volatile private var maskEnabled = true
-    @Volatile private var cutMode = "mask"
+              private var videoCapture: VideoCapture<Recorder>? = null
+              private var recording: Recording? = null
+              private var busy = false
 
-    private val handler = Handler(Looper.getMainLooper())
+              private val handler = Handler(Looper.getMainLooper())
 
-    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it && isActivated) startCamera() else if (!it) toast("需要相机权限")
-    }
+              private val permissionLauncher =
+                  registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                      if (granted) {
+                          startCamera()
+                      } else {
+                          toast("需要相机权限")
+                      }
+                  }
 
-    private val pickMask = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            try {
-                contentResolver.openInputStream(uri)?.use { input ->
-                    val bmp = BitmapFactory.decodeStream(input)
-                    if (bmp != null) {
-                        maskBitmap = bmp
-                        FileOutputStream(File(filesDir, "mask.png")).use {
-                            bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
-                        }
-                        maskOverlayView.setMaskBitmap(maskBitmap)
-                        toast("遮罩已更新")
-                    }
-                }
-            } catch (e: Exception) {
-                toast("读图失败")
-            }
-        }
-    }
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val saved = File(filesDir, "mask.png")
-        if (saved.exists()) BitmapFactory.decodeFile(saved.absolutePath)?.let { maskBitmap = it }
-        pinCode = Random.nextInt(1000, 9999).toString()
+                  val root = FrameLayout(this)
+                  root.setBackgroundColor(Color.BLACK)
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val previewBox = RatioFrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            )
-        }
-        previewView = PreviewView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
-            scaleType = PreviewView.ScaleType.FILL_CENTER
-            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-        }
-        maskOverlayView = MaskOverlayView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
-            setMaskBitmap(maskBitmap)
-        }
-        previewBox.addView(previewView)
-        previewBox.addView(maskOverlayView)
+                  previewView = PreviewView(this)
+                  previewView.scaleType = PreviewView.ScaleType.FILL_CENTER
+                  previewView.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                  root.addView(
+                      previewView,
+                      FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      )
+                  )
 
-        remoteInfoText = TextView(this).apply {
-            textSize = 13f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#99000000"))
-            setPadding(20,12,20,12)
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.TOP)
-            visibility = View.GONE
-            setOnClickListener {
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("remote", text.toString()))
-                toast("遥控网址已复制")
-            }
-        }
+                  overlayView = OverlayView(this)
+                  root.addView(
+                      overlayView,
+                      FrameLayout.LayoutParams(
+                          ViewGroup.LayoutParams.MATCH_PARENT,
+                          ViewGroup.LayoutParams.MATCH_PARENT
+                      )
+                  )
 
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.BOTTOM).apply { setMargins(16,16,16,40) }
-        }
-        btnPick = Button(this@MainActivity).apply { text="换遮罩图"; setOnClickListener { pickMask.launch("image/*") } }
-        btnSwitch = Button(this@MainActivity).apply { text="切镜头"; setOnClickListener { isFront=!isFront; if(isActivated) startCamera() } }
-        btnRecord = Button(this@MainActivity).apply { text="录4秒"; setOnClickListener { start4SecRecording() } }
-        bar.addView(btnPick); bar.addView(btnSwitch); bar.addView(btnRecord)
-        root.addView(previewBox); root.addView(remoteInfoText); root.addView(bar)
-        buildLockView(); root.addView(lockView); setContentView(root)
-        if(isLicenseActivated()) unlockUi() else lockUi()
-    }
+                  recordButton = Button(this)
+                  recordButton.text = "录制 4 秒"
+                  recordButton.setOnClickListener { recordFourSeconds() }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        try { activeRecording?.stop() } catch (_:Exception){}
-        try { server?.stop() } catch (_:Exception){}
-    }
+                  val buttonParams = FrameLayout.LayoutParams(
+                      ViewGroup.LayoutParams.WRAP_CONTENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT,
+                      Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                  )
+                  buttonParams.bottomMargin = 80
+                  root.addView(recordButton, buttonParams)
 
-    private fun buildLockView() {
-        lockView = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#EE000000"))
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
-            setPadding(48,48,48,48)
-        }
-        lockView.addView(TextView(this).apply { text="🔒 需要终身授权码才能使用"; textSize=22f; setTextColor(Color.WHITE); gravity=Gravity.CENTER })
-        lockView.addView(TextView(this).apply { text="本机设备码：${getDeviceCodeDisplay()}"; textSize=18f; setTextColor(Color.YELLOW); gravity=Gravity.CENTER; setPadding(0,24,0,8) })
-        lockView.addView(Button(this).apply { text="复制设备码"; setOnClickListener {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("device", getDeviceCodeDisplay()))
-            toast("设备码已复制")
-        }})
-        codeInput = EditText(this).apply { hint="粘贴卖家给你的终身授权码"; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY) }
-        lockView.addView(codeInput)
-        lockView.addView(Button(this).apply { text="激活终身版"; setOnClickListener { activateWithCode() } })
-    }
+                  setContentView(root)
 
-    private fun activateWithCode() {
-        val code = codeInput.text.toString()
-        if(verifyLicenseCode(code)){
-            getSharedPreferences("license",MODE_PRIVATE).edit().putString("code",code.trim().uppercase()).apply()
-            unlockUi()
-            toast("激活成功，终身有效")
-        }else toast("授权码无效或不属于本机")
-    }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                      == PackageManager.PERMISSION_GRANTED
+                  ) {
+                      startCamera()
+                  } else {
+                      permissionLauncher.launch(Manifest.permission.CAMERA)
+                  }
+              }
 
-    private fun lockUi() {
-        isActivated=false
-        lockView.visibility=View.VISIBLE
-        btnRecord.isEnabled=false;btnPick.isEnabled=false;btnSwitch.isEnabled=false
-        remoteInfoText.visibility=View.GONE
-    }
+              private fun startCamera() {
+                  val future = ProcessCameraProvider.getInstance(this)
 
-    private fun unlockUi() {
-        isActivated=true
-        lockView.visibility=View.GONE
-        btnRecord.isEnabled=true;btnPick.isEnabled=true;btnSwitch.isEnabled=true
-        startServer()
-        if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startCamera()
-        else permLauncher.launch(Manifest.permission.CAMERA)
-    }
+                  future.addListener({
+                      try {
+                          val provider = future.get()
 
-    private fun startServer() {
-        if(server!=null) return
-        val port=8765
-        val ip=getLocalIp()?:"127.0.0.1"
-        val url="http://$ip:$port/?pin=$pinCode"
-        remoteInfoText.text="遥控网址（点击复制）：$url"
-        remoteInfoText.visibility=View.VISIBLE
-        try { server=ControlServer(port).also { it.start() } } catch (e:Exception){ toast("遥控服务启动失败: ${e.message}") }
-    }
+                          val preview = Preview.Builder().build()
+                          preview.setSurfaceProvider(previewView.surfaceProvider)
 
-    private fun getLocalIp():String? {
-        try {
-            val ni=NetworkInterface.getNetworkInterfaces()?:return null
-            for(intf in ni){
-                if(!intf.isUp||intf.isLoopback) continue
-                for(addr in intf.inetAddresses){
-                    if(addr is Inet4Address && !addr.isLoopbackAddress) return addr.hostAddress
-                }
-            }
-        }catch(_:Exception){}
-        return null
-    }
+                          val qualitySelector = QualitySelector.from(
+                              Quality.HD,
+                              FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)
+                          )
 
-    private fun sha256Hex(input:String):String {
-        val d=MessageDigest.getInstance("SHA‑256").digest(input.toByteArray())
-        return d.joinToString(""){"%02X".format(it)}
-    }
+                          val recorder = Recorder.Builder()
+                              .setQualitySelector(qualitySelector)
+                              .build()
 
-    private fun getDeviceCodeRaw():String {
-        val aid=Settings.Secure.getString(contentResolver,Settings.Secure.ANDROID_ID)?:"unknown"
-        return sha256Hex(aid+"MagicCam4sDeviceSalt").substring(0,12)
-    }
-    private fun getDeviceCodeDisplay():String = getDeviceCodeRaw().chunked(4).joinToString("-")
-    private fun expectedLicenseFor(raw:String):String {
-        val sig=sha256Hex("MAGIC_CAM_LIFE_2026_SECRET|MC‑LIFE|$raw").substring(0,16)
-        val disp=raw.chunked(4).joinToString("-")
-        return "MC‑LIFE‑$disp‑$sig"
-    }
-    private fun verifyLicenseCode(code:String):Boolean {
-        val c=code.trim().uppercase().replace(" ","")
-        return c==expectedLicenseFor(getDeviceCodeRaw())
-    }
-    private fun isLicenseActivated():Boolean {
-        val s=getSharedPreferences("license",MODE_PRIVATE).getString("code","")?:""
-        return s.isNotBlank() && verifyLicenseCode(s)
-    }
+                          val capture = VideoCapture.withOutput(recorder)
+                          videoCapture = capture
 
-    private fun startCamera() {
-        if(!isActivated) return
-        val fut=ProcessCameraProvider.getInstance(this)
-        fut.addListener({
-            try {
-                val prov=fut.get()
-                val preview=Preview.Builder().setTargetAspectRatio(AspectRatio.RATIO_16_9).build()
-                preview.setSurfaceProvider(previewView.surfaceProvider)
-                val qs=QualitySelector.from(Quality.HD,FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
-                val rec=Recorder.Builder().setQualitySelector(qs).build()
-                val cap=VideoCapture.withOutput(rec)
-                videoCapture=cap
-                prov.unbindAll()
-                val sel=if(isFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                prov.bindToLifecycle(this,sel,preview,cap)
-            }catch(e:Exception){ toast("相机启动失败: ${e.message}") }
-        },ContextCompat.getMainExecutor(this))
-    }
+                          provider.unbindAll()
+                          provider.bindToLifecycle(
+                              this,
+                              CameraSelector.DEFAULT_BACK_CAMERA,
+                              preview,
+                              capture
+                          )
+                      } catch (t: Throwable) {
+                          toast("相机启动失败")
+                      }
+                  }, ContextCompat.getMainExecutor(this))
+              }
 
-    private fun start4SecRecording() {
-        if(!isLicenseActivated()){ lockUi(); toast("授权无效"); return }
-        val vc=videoCapture ?: return
-        if(isBusy) return
-        isBusy=true
-        runOnUiThread { btnRecord.isEnabled=false; btnRecord.text="录制中 4 秒..." }
-        val raw=File(cacheDir,"raw.mp4")
-        if(raw.exists()) raw.delete()
-        val opts=FileOutputOptions.Builder(raw).build()
-        activeRecording=vc.output.prepareRecording(this,opts)
-            .start(ContextCompat.getMainExecutor(this)){ ev->
-                if(ev is VideoRecordEvent.Finalize){
-                    if(ev.hasError()||!raw.exists()){
-                        runOnUiThread {
-                            isBusy=false;btnRecord.isEnabled=true;btnRecord.text="录4秒"
-                            toast("录制失败")
-                        }
-                    }else burnMaskAndSave(raw)
-                }
-            }
-        handler.postDelayed({ try{activeRecording?.stop()}catch(_:Exception){} },4000L)
-    }
+              private fun recordFourSeconds() {
+                  val capture = videoCapture ?: return
+                  if (busy) return
 
-    private fun burnMaskAndSave(rawFile:File) {
-        val lt=cutTop;val lb=cutBottom;val ll=cutLeft;val lr=cutRight
-        val maskOn=maskEnabled;val modeNow=cutMode
-        try {
-            val ret=MediaMetadataRetriever()
-            ret.setDataSource(rawFile.absolutePath)
-            var w=ret.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()?:720
-            var h=ret.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()?:1280
-            val rot=ret.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull()?:0
-            ret.release()
-            if(rot==90||rot==270){ val t=w;w=h;h=t }
-            val fitted=buildCompositeMask(maskBitmap,w,h,lt,lb,ll,lr,maskOn,modeNow)
-            val overlay=BitmapOverlay.Builder(fitted)
-                .setOverlaySettings(OverlaySettings.Builder().setScale(1f,1f).build())
-                .build()
-            val eff=OverlayEffect(ImmutableList.of(overlay))
-            val editItem=EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(rawFile)))
-                .setRemoveAudio(true)
-                .setEffects(Effects(emptyList(),ImmutableList.of<Effect>(eff)))
-                .build()
-            val outFile=File(cacheDir,"masked.mp4")
-            if(outFile.exists()) outFile.delete()
-            val trans=Transformer.Builder(this)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .addListener(object:Transformer.Listener{
-                    override fun onCompleted(com: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>, res: Transformer.ExportResult) {
-                        runOnUiThread {
-                            saveToGallery(outFile)
-                            isBusy=false;btnRecord.isEnabled=true;btnRecord.text="录4秒"
-                        }
-                    }
-                    override fun onError(com: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>, res: Transformer.ExportResult, ex: Transformer.ExportException) {
-                        runOnUiThread {
-                            isBusy=false;btnRecord.isEnabled=true;btnRecord.text="录4秒"
-                            toast("合成失败: ${ex.message}")
-                        }
-                    }
-                }).build()
-            trans.start(editItem,outFile.absolutePath)
-        }catch(e:Exception){
-            runOnUiThread {
-                isBusy=false;btnRecord.isEnabled=true;btnRecord.text="录4秒"
-                toast("处理失败: ${e.message}")
-            }
-        }
-    }
+                  busy = true
+                  recordButton.isEnabled = false
+                  recordButton.text = "录制中"
 
-    private fun buildCompositeMask(mask:Bitmap,w:Int,h:Int,top:Float,bottom:Float,left:Float,right:Float,enabled:Boolean,mode:String):Bitmap {
-        val out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
-        val c=Canvas(out)
-        val l=left*w;val t=top*h;val r=(1f‑right)*w;val b=(1f‑bottom)*h
-        val paint=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        if(mode=="frame"){
-            val black=Paint().apply { color=Color.BLACK }
-            c.drawRect(0f,0f,w.toFloat(),t,black)
-            c.drawRect(0f,b,w.toFloat(),h.toFloat(),black)
-            c.drawRect(0f,t,l,b,black)
-            c.drawRect(r,t,w.toFloat(),b,black)
-        }
-        if(enabled){
-            c.save()
-            c.clipRect(l,t,r,b)
-            c.drawBitmap(mask,Rect(0,0,mask.width,mask.height),RectF(0f,0f,w.toFloat(),h.toFloat()),paint)
-            c.restore()
-        }
-        return out
-    }
+                  val raw = File(cacheDir, "raw.mp4")
+                  if (raw.exists()) raw.delete()
 
-    private fun createDefaultMask(w:Int=1080,h:Int=1920):Bitmap {
-        val bmp=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
-        val c=Canvas(bmp)
-        c.drawColor(Color.BLACK)
-        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode=PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
-        c.drawRoundRect(RectF(w*0.18f,h*0.22f,w*0.82f,h*0.78f),80f,80f,p)
-        return bmp
-    }
+                  val options = FileOutputOptions.Builder(raw).build()
 
-    private fun capturePreviewJpeg():ByteArray? {
-        val latch=CountDownLatch(1)
-        var bytes:ByteArray?=null
-        runOnUiThread {
-            try {
-                val w=previewView.width;val h=previewView.height
-                if(w>0&&h>0){
-                    val full=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
-                    val canvas=Canvas(full)
-                    previewView.bitmap?.let { bmp->
-                        canvas.drawBitmap(bmp,null,Rect(0,0,w,h),Paint(Paint.FILTER_BITMAP_FLAG))
-                    }
-                    maskOverlayView.draw(canvas)
-                    val targetW=480
-                    val targetH=(targetW.toFloat()*h/w).toInt().coerceAtLeast(1)
-                    val scaled=Bitmap.createScaledBitmap(full,targetW,targetH,true)
-                    val baos=ByteArrayOutputStream()
-                    scaled.compress(Bitmap.CompressFormat.JPEG,65,baos)
-                    bytes=baos.toByteArray()
-                    full.recycle();scaled.recycle()
-                }
-            }catch(_:Exception){}finally { latch.countDown() }
-        }
-        latch.await(600,TimeUnit.MILLISECONDS)
-        return bytes
-    }
+                  recording = capture.output
+                      .prepareRecording(this, options)
+                      .start(ContextCompat.getMainExecutor(this)) { event ->
+                          if (event is VideoRecordEvent.Finalize) {
+                              if (event.hasError() || !raw.exists()) {
+                                  busy = false
+                                  recordButton.isEnabled = true
+                                  recordButton.text = "录制 4 秒"
+                                  toast("录制失败")
+                              } else {
+                                  processVideo(raw)
+                              }
+                          }
+                      }
 
-    private fun saveToGallery(file:File) {
-        val name="magic_"+System.currentTimeMillis()+".mp4"
-        try {
-            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
-                val cv=ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME,name)
-                    put(MediaStore.Video.Media.MIME_TYPE,"video/mp4")
-                    put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/MagicCam")
-                }
-                val uri=contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,cv)
-                if(uri!=null){
-                    contentResolver.openOutputStream(uri)?.use { out->
-                        file.inputStream().use { it.copyTo(out) }
-                    }
-                    toast("已保存到相册 Movies/MagicCam")
-                    return
-                }
-            }
-            val dir=getExternalFilesDir(Environment.DIRECTORY_MOVIES)?:filesDir
-            val dest=File(dir,name)
-            file.copyTo(dest,overwrite=true)
-            toast("已保存: ${dest.absolutePath}")
-        }catch(e:Exception){
-            toast("保存失败: ${e.message}")
-        }
-    }
+                  handler.postDelayed({
+                      try {
+                          recording?.stop()
+                      } catch (_: Exception) {
+                      }
+                  }, 4000L)
+              }
 
-    private fun toast(msg:String) { runOnUiThread { Toast.makeText(this,msg,Toast.LENGTH_SHORT).show() } }
-    private fun refreshOverlay() { maskOverlayView.setParams(cutTop,cutBottom,cutLeft,cutRight,maskEnabled,cutMode) }
+              @UnstableApi
+              private fun processVideo(raw: File) {
+                  try {
+                      val overlay = BitmapOverlay.Builder(overlayView.makeBitmap())
+                          .setOverlaySettings(
+                              OverlaySettings.Builder()
+                                  .setScale(1f, 1f)
+                                  .build()
+                          )
+                          .build()
 
-    inner class RatioFrameLayout(context:Context):FrameLayout(context) {
-        override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int) {
-            val w=MeasureSpec.getSize(widthMeasureSpec)
-            val h=(w*16f/9f).toInt()
-            super.onMeasure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(h,MeasureSpec.EXACTLY))
-        }
-    }
+                      val effect = OverlayEffect(ImmutableList.of(overlay))
 
-    inner class MaskOverlayView(context:Context):View(context) {
-        private var maskBmp:Bitmap?=null
-        private var cTop=0f;private var cBottom=0f;private var cLeft=0f;private var cRight=0f
-        private var cEnabled=true;private var cMode="mask"
-        private val paint=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        private val blackPaint=Paint().apply { color=Color.BLACK }
+                      val edited = EditedMediaItem.Builder(
+                          MediaItem.fromUri(android.net.Uri.fromFile(raw))
+                      )
+                          .setRemoveAudio(true)
+                          .setEffects(
+                              Effects(
+                                  emptyList(),
+                                  ImmutableList.of<Effect>(effect)
+                              )
+                          )
+                          .build()
 
-        fun setMaskBitmap(bmp:Bitmap) { maskBmp=bmp; invalidate() }
-        fun setParams(t:Float,b:Float,l:Float,r:Float,en:Boolean,m:String) {
-            cTop=t;cBottom=b;cLeft=l;cRight=r;cEnabled=en;cMode=m
-            invalidate()
-        }
-        override fun onDraw(canvas:Canvas) {
-            super.onDraw(canvas)
-            val w=width.toFloat();val h=height.toFloat()
-            if(w<=0f||h<=0f) return
-            val l=cLeft*w;val t=cTop*h;val r=(1f‑cRight)*w;val b=(1f‑cBottom)*h
-            if(cMode=="frame"){
-                canvas.drawRect(0f,0f,w,t,blackPaint)
-                canvas.drawRect(0f,b,w,h,blackPaint)
-                canvas.drawRect(0f,t,l,b,blackPaint)
-                canvas.drawRect(r,t,w,b,blackPaint)
-            }
-            val bmp=maskBmp
-            if(cEnabled&&bmp!=null){
-                canvas.save()
-                canvas.clipRect(l,t,r,b)
-                canvas.drawBitmap(bmp,Rect(0,0,bmp.width,bmp.height),RectF(0f,0f,w,h),paint)
-                canvas.restore()
-            }
-        }
-    }
+                      val output = File(cacheDir, "magic-output.mp4")
+                      if (output.exists()) output.delete()
 
-    inner class ControlServer(port:Int):NanoHTTPD(port) {
-        private fun checkPin(sess:IHTTPSession):Boolean {
-            return sess.parameters["pin"]?.firstOrNull()==pinCode
-        }
-        private fun okJson(json:String):Response {
-            return newFixedLengthResponse(Response.Status.OK,"application/json; charset=utf‑8",json)
-        }
-        override fun serve(session:IHTTPSession):Response {
-            val uri=session.uri
-            if(uri=="/"){
-                val html=remoteHtml()
-                return newFixedLengthResponse(Response.Status.OK,"text/html; charset=utf‑8",html)
-            }
-            if(!checkPin(session)) return newFixedLengthResponse(Response.Status.UNAUTHORIZED,"text/plain","PIN错误")
-            return when(uri){
-                "/snapshot" -> {
-                    val jpeg=capturePreviewJpeg()
-                    if(jpeg==null) newFixedLengthResponse(Response.Status.NO_CONTENT,"text/plain","")
-                    else newFixedLengthResponse(Response.Status.OK,"image/jpeg",ByteArrayInputStream(jpeg),jpeg.size.toLong())
-                }
-                "/api/cut" -> {
-                    val t=session.parameters["top"]?.firstOrNull()?.toFloatOrNull()
-                    val b=session.parameters["bottom"]?.firstOrNull()?.toFloatOrNull()
-                    val l=session.parameters["left"]?.firstOrNull()?.toFloatOrNull()
-                    val r=session.parameters["right"]?.firstOrNull()?.toFloatOrNull()
-                    if(t!=null) cutTop=t.coerceIn(0f,0.95f)
-                    if(b!=null) cutBottom=b.coerceIn(0f,0.95f)
-                    if(l!=null) cutLeft=l.coerceIn(0f,0.95f)
-                    if(r!=null) cutRight=r.coerceIn(0f,0.95f)
-                    if(cutTop+cutBottom>0.98f) cutBottom=(0.98f‑cutTop).coerceAtLeast(0f)
-                    if(cutLeft+cutRight>0.98f) cutRight=(0.98f‑cutLeft).coerceAtLeast(0f)
-                    refreshOverlay()
-                    okJson("""{"ok":true,"top":$cutTop,"bottom":$cutBottom,"left":$cutLeft,"right":$cutRight}""")
-                }
-                "/api/mode" -> {
-                    val m=session.parameters["mode"]?.firstOrNull()?:"mask"
-                    cutMode=if(m=="frame") "frame" else "mask"
-                    refreshOverlay()
-                    okJson("""{"ok":true,"mode":"$cutMode"}""")
-                }
-                "/api/toggle_mask" -> {
-                    maskEnabled=!maskEnabled
-                    refreshOverlay()
-                    okJson("""{"ok":true,"enabled":$maskEnabled}""")
-                }
-                "/api/switch" -> {
-                    isFront=!isFront
-                    runOnUiThread { startCamera() }
-                    okJson("""{"ok":true}""")
-                }
-                "/api/reset" -> {
-                    cutTop=0f;cutBottom=0f;cutLeft=0f;cutRight=0f
-                    refreshOverlay()
-                    okJson("""{"ok":true}""")
-                }
-                "/api/record" -> {
-                    runOnUiThread { start4SecRecording() }
-                    okJson("""{"ok":true}""")
-                }
-                else -> newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","404")
-            }
-        }
+                      val transformer = Transformer.Builder(this)
+                          .setVideoMimeType(MimeTypes.VIDEO_H264)
+                          .addListener(object : Transformer.Listener {
+                              override fun onCompleted(
+                                  composition: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>>,
+                                  result: Transformer.ExportResult
+                              ) {
+                                  saveToGallery(output)
+                                  busy = false
+                                  recordButton.isEnabled = true
+                                  recordButton.text = "录制 4 秒"
+                              }
 
-        private fun remoteHtml():String {
-            return """
-<!doctype html>
-<html lang="zh">
-<head>
-<meta charset="utf‑8">
-<meta name="viewport" content="width=device‑width,initial‑scale=1,maximum‑scale=1,user‑scalable=no">
-<title>魔术相机遥控器</title>
-<style>
-*{box‑sizing:border‑box;‑webkit‑user‑select:none;user‑select:none;touch‑action:none}
-body{margin:0;background:#111;color:#fff;font‑family:sans‑serif;overflow:hidden}
-#wrap{position:relative;width:100vw;height:62vh;background:#000;overflow:hidden}
-#cam{position:absolute;inset:0;width:100%;height:100%;object‑fit:contain;background:#000}
-.line{position:absolute;background:#00e5ff;pointer‑events:auto}
-#lineTop,#lineBottom{left:0;right:0;height:22px}
-#lineLeft,#lineRight{top:0;bottom:0;width:22px}
-#lineTop:after,#lineBottom:after{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:#00e5ff}
-#lineLeft:after,#lineRight:after{content:"";position:absolute;top:0;bottom:0;left:10px;width:2px;background:#00e5ff}
-#panel{padding:10px;overflow:auto;height:38vh}
-.row{display:flex;gap:8px;margin‑bottom:8px}
-button{flex:1;padding:12px 6px;font‑size:15px;border:0;border‑radius:10px;background:#333;color:#fff}
-button.red{background:#d32f2f}
-button.blue{background:#1565c0}
-.sl{display:flex;align‑items:center;gap:8px;margin:6px 0;font‑size:13px}
-.sl input{flex:1}
-.val{width:42px;text‑align:right;color:#00e5ff}
-</style>
-</head>
-<body>
-<div id="wrap">
-  <img id="cam" src="">
-  <div id="lineTop" class="line"></div>
-  <div id="lineBottom" class="line"></div>
-  <div id="lineLeft" class="line"></div>
-  <div id="lineRight" class="line"></div>
-</div>
-<div id="panel">
-  <div class="row">
-    <button class="red" onclick="doRecord()">录4秒</button>
-    <button class="blue" onclick="toggleMask()">遮罩开关</button>
-    <button onclick="switchCam()">切镜头</button>
-  </div>
-  <div class="row">
-    <button onclick="setMode('mask')">切遮罩</button>
-    <button onclick="setMode('frame')">切画面黑边</button>
-    <button onclick="resetCut()">重置切割</button>
-  </div>
-  <div class="sl"><span>上切</span><input id="sTop" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vTop">0%</span></div>
-  <div class="sl"><span>下切</span><input id="sBottom" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vBottom">0%</span></div>
-  <div class="sl"><span>左切</span><input id="sLeft" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vLeft">0%</span></div>
-  <div class="sl"><span>右切</span><input id="sRight" type="range" min="0" max="0.9" step="0.005" value="0"><span class="val" id="vRight">0%</span></div>
-</div>
-<script>
-const pin = new URLSearchParams(location.search).get("pin") || "";
-const q = s => s + (s.includes("?") ? "&" : "?") + "pin=" + encodeURIComponent(pin);
-const cam = document.getElementById("cam");
-function refreshImg(){
-  cam.onload = () => { setTimeout(refreshImg, 120); };
-  cam.onerror = () => { setTimeout(refreshImg, 500); };
-  cam.src = q("/snapshot?t=" + Date.now());
-}
-refreshImg();
-let cut = {top:0, bottom:0, left:0, right:0};
-let sendTimer = null;
-function sendCut(){
-  clearTimeout(sendTimer);
-  sendTimer = setTimeout(()=>{
-    fetch(q("/api/cut?top="+cut.top+"&bottom="+cut.bottom+"&left="+cut.left+"&right="+cut.right)).catch(()=>{});
-  }, 40);
-}
-function updateUI(){
-  const w = document.getElementById("wrap");
-  const topPx = cut.top * w.clientHeight;
-  const botPx = cut.bottom * w.clientHeight;
-  const leftPx = cut.left * w.clientWidth;
-  const rightPx = cut.right * w.clientWidth;
-  document.getElementById("lineTop").style.top = (topPx - 11) + "px";
-  document.getElementById("lineBottom").style.bottom = (botPx - 11) + "px";
-  document.getElementById("lineLeft").style.left = (leftPx - 11) + "px";
-  document.getElementById("lineRight").style.right = (rightPx - 11) + "px";
-  document.getElementById("sTop").value = cut.top;
-  document.getElementById("sBottom").value = cut.bottom;
-  document.getElementById("sLeft").value = cut.left;
-  document.getElementById("sRight").value = cut.right;
-  document.getElementById("vTop").innerText = Math.round(cut.top*100)+"%";
-  document.getElementById("vBottom").innerText = Math.round(cut.bottom*100)+"%";
-  document.getElementById("vLeft").innerText = Math.round(cut.left*100)+"%";
-  document.getElementById("vRight").innerText = Math.round(cut.right*100)+"%";
-}
-function dragLine(el, type){
-  let start = 0, base = 0;
-  el.addEventListener("pointerdown", e=>{
-    el.setPointerCapture(e.pointerId);
-    const wrap = document.getElementById("wrap");
-    start = (type==="top"||type==="bottom") ? e.clientY : e.clientX;
-    base = cut[type];
-    const move = ev=>{
-      const wrap2 = document.getElementById("wrap");
-      const delta = type==="top"||type==="bottom"
-        ? (ev.clientY - start)/wrap2.clientHeight
-        : (ev.clientX - start)/wrap2.clientWidth;
-      let v = base + ((type==="bottom"||type==="right") ? -delta : delta);
-      v = Math.max(0, Math.min(0.9, v));
-      cut[type] = v;
-      if (cut.top + cut.bottom > 0.95) {
-        if (type==="top") cut.bottom = 0.95 - cut.top;
-        else cut.top = 0.95 - cut.bottom;
-      }
-      if (cut.left + cut.right > 0.95) {
-        if (type==="left") cut.right = 0.95 - cut.left;
-        else cut.left = 0.95 - cut.right;
-      }
-      updateUI();
-      sendCut();
-    };
-    const up = ev=>{
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-  });
-}
-dragLine(document.getElementById("lineTop"), "top");
-dragLine(document.getElementById("lineBottom"), "bottom");
-dragLine(document.getElementById("lineLeft"), "left");
-dragLine(document.getElementById("lineRight"), "right");
-["Top","Bottom","Left","Right"].forEach(k=>{
-  document.getElementById("s"+k).addEventListener("input", e=>{
-    cut[k.toLowerCase()] = parseFloat(e.target.value);
-    updateUI(); sendCut();
-  });
-});
-function doRecord(){ fetch(q("/api/record")).catch(()=>{}); }
-function toggleMask(){ fetch(q("/api/toggle_mask")).catch(()=>{}); }
-function switchCam(){ fetch(q("/api/switch")).catch(()=>{}); }
-function resetCut(){ cut={top:0,bottom:0,left:0,right:0}; updateUI(); fetch(q("/api/reset")).catch(()=>{}); }
-function setMode(m){ fetch(q("/api/mode?mode="+m)).catch(()=>{}); }
-updateUI();
-</script>
-</body>
-</html>
-            """.trimIndent()
-        }
-    }
-}
-ENDOFFILE
+                              override fun onError(
+                                  composition: com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<com.google.common.collect.ImmutableList<*>>>,
+                                  result: Transformer.ExportResult,
+                                  error: Transformer.ExportException
+                              ) {
+                                  busy = false
+                                  recordButton.isEnabled = true
+                                  recordButton.text = "录制 4 秒"
+                                  toast("合成失败")
+                              }
+                          })
+                          .build()
 
-      - name: Build APK
-        run: gradle assembleDebug --no‑daemon --stacktrace
+                      transformer.start(edited, output.absolutePath)
+                  } catch (t: Throwable) {
+                      busy = false
+                      recordButton.isEnabled = true
+                      recordButton.text = "录制 4 秒"
+                      toast("处理失败")
+                  }
+              }
 
-      - name: Verify APK exists
-        run: |
-          ls -la app/build/outputs/apk/debug/
-          test -f app/build/outputs/apk/debug/app‑debug.apk
+              private fun saveToGallery(file: File) {
+                  val name = "magic-${System.currentTimeMillis()}.mp4"
 
-      - name: Upload APK as artifact
-        uses: actions/upload‑artifact@v4
-        with:
-          name: magiccam‑apk
-          path: app/build/outputs/apk/debug/app‑debug.apk
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          val values = ContentValues().apply {
+                              put(MediaStore.Video.Media.DISPLAY_NAME, name)
+                              put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                              put(
+                                  MediaStore.Video.Media.RELATIVE_PATH,
+                                  "Movies/MagicCam"
+                              )
+                          }
+
+                          val uri = contentResolver.insert(
+                              MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                              values
+                          )
+
+                          if (uri != null) {
+                              contentResolver.openOutputStream(uri)?.use { out ->
+                                  file.inputStream().use { input ->
+                                      input.copyTo(out)
+                                  }
+                              }
+                              toast("已保存到相册")
+                              return
+                          }
+                      }
+
+                      val target = File(getExternalFilesDir(null), name)
+                      file.copyTo(target, overwrite = true)
+                      toast("已保存：${target.absolutePath}")
+                  } catch (t: Throwable) {
+                      toast("保存失败")
+                  }
+              }
+
+              private fun toast(text: String) {
+                  Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+              }
+
+              private inner class OverlayView(context: android.content.Context) : View(context) {
+
+                  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+                  fun makeBitmap(): Bitmap {
+                      val width = 720
+                      val height = 1280
+                      val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                      val canvas = Canvas(bitmap)
+
+                      canvas.drawColor(Color.TRANSPARENT)
+
+                      val clear = Paint(Paint.ANTI_ALIAS_FLAG)
+                      clear.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                      canvas.drawRoundRect(
+                          RectF(
+                              width * 0.18f,
+                              height * 0.25f,
+                              width * 0.82f,
+                              height * 0.75f
+                          ),
+                          70f,
+                          70f,
+                          clear
+                      )
+
+                      return bitmap
+                  }
+
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+
+                      val width = width.toFloat()
+                      val height = height.toFloat()
+                      if (width <= 0f || height <= 0f) return
+
+                      canvas.drawRoundRect(
+                          RectF(
+                              width * 0.18f,
+                              height * 0.25f,
+                              width * 0.82f,
