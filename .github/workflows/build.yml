@@ -24,7 +24,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Prepare Android SDK (real license accept, ignore broken‑pipe)
+      - name: Prepare Android SDK (real license accept, ignore broken-pipe)
         run: |
           mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
           cd "${ANDROID_SDK_ROOT}/cmdline-tools"
@@ -117,7 +117,7 @@ jobs:
           }
           dependencies {
               implementation("androidx.core:core-ktx:1.12.0")
-              implementation("androidx.appcompat:appcompat:1.11.0")
+              implementation("androidx.appcompat:appcompat:1.6.1")
               implementation("com.google.android.material:material:1.11.0")
               implementation("androidx.constraintlayout:constraintlayout:2.1.4")
               val cameraVersion = "1.3.4"
@@ -213,17 +213,17 @@ jobs:
                   android:layout_height="match_parent"/>
 
               <android.widget.SeekBar android:id="@+id/seekAngle" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="140dp"
-                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
+                  android:layout_gravity="bottom|center_horizontal" />
               <android.widget.SeekBar android:id="@+id/seekPosX" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="90dp"
-                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
+                  android:layout_gravity="bottom|center_horizontal" />
               <android.widget.SeekBar android:id="@+id/seekPosY" android:layout_width="300dp" android:layout_height="wrap_content" android:layout_marginBottom="40dp"
-                  android:layout_alignParentBottom="true" android:layout_centerHorizontal="true" />
+                  android:layout_gravity="bottom|center_horizontal" />
 
               <TextView android:id="@+id/tvHint" android:text="v3.4" android:textColor="#ffffff" android:textSize="14sp"
-                  android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp"/>
+                  android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_gravity="top|start"/>
 
               <Button android:id="@+id/btnRoleSwitch" android:text="切换模式"
-                  android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_alignParentEnd="true"/>
+                  android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_gravity="top|end"/>
           </com.wiwishi.magicmask.OverlayLayout>
           EOF
 
@@ -289,11 +289,15 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity
           import androidx.camera.core.*
           import androidx.camera.lifecycle.ProcessCameraProvider
+          import androidx.camera.video.Quality
+          import androidx.camera.video.QualitySelector
           import androidx.camera.video.Recorder
           import androidx.camera.video.VideoCapture
           import androidx.core.content.ContextCompat
           import com.google.common.util.concurrent.ListenableFuture
           import java.nio.ByteBuffer
+          import java.util.concurrent.ExecutorService
+          import java.util.concurrent.Executors
 
           enum class AppRole { STANDALONE, HOST, CLIENT }
 
@@ -322,6 +326,7 @@ jobs:
               private val autoRecordDelayMs=700L
               private var autoRecordRunnable:Runnable?=null
               private val frameRingBuffer = mutableListOf<ByteBuffer>()
+              private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
 
               private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { map ->
                   val allOk = map.all { it.value }
@@ -412,7 +417,7 @@ jobs:
                       provider.unbindAll()
 
                       val preview=Preview.Builder()
-                          .setTargetAspectRatio(AspectRatio.RATIO_9_16)
+                          .setTargetAspectRatio(AspectRatio.RATIO_16_9)
                           .build()
                           .apply { setSurfaceProvider(previewView.surfaceProvider) }
 
@@ -422,10 +427,10 @@ jobs:
                       val videoCapture= VideoCapture.withOutput(recorder)
 
                       val imageAnalysis = ImageAnalysis.Builder()
-                          .setTargetAspectRatio(AspectRatio.RATIO_9_16)
+                          .setTargetAspectRatio(AspectRatio.RATIO_16_9)
                           .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                           .build()
-                      imageAnalysis.setAnalyzer(ContextCompat.getMainExecutor(this)) { imageProxy ->
+                      imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
                           imageProxy.close()
                       }
                       this.imageAnalysis = imageAnalysis
@@ -445,6 +450,7 @@ jobs:
                   super.onDestroy()
                   autoRecordRunnable?.let { mainHandler.removeCallbacks(it) }
                   cameraProvider?.unbindAll()
+                  cameraExecutor.shutdown()
               }
           }
           EOF
