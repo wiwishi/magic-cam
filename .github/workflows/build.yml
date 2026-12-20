@@ -7,17 +7,16 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu‑latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup‑java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java‑version: "17"
 
       - name: Setup Android SDK
         run: |
@@ -25,12 +24,12 @@ jobs:
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           SM=$(find "$SDK_DIR" -name sdkmanager -type f | head -n 1)
           yes | "$SM" --licenses > /dev/null 2>&1 || true
-          "$SM" "platforms;android-34" "build-tools;34.0.0"
+          "$SM" "platforms;android‑34" "build‑tools;34.0.0"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup‑gradle@v4
         with:
-          gradle-version: "8.5"
+          gradle‑version: "8.5"
 
       - name: Create complete project
         run: |
@@ -38,7 +37,7 @@ jobs:
           mkdir -p app/src/main/res/values
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/mipmap‑anydpi‑v26
 
           cat > settings.gradle.kts <<'EOF'
           pluginManagement {
@@ -48,7 +47,6 @@ jobs:
                   gradlePluginPortal()
               }
           }
-
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
@@ -56,7 +54,6 @@ jobs:
                   mavenCentral()
               }
           }
-
           rootProject.name = "MagicCam"
           include(":app")
           EOF
@@ -69,8 +66,8 @@ jobs:
           EOF
 
           cat > gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF‑8
           kotlin.code.style=official
           android.nonTransitiveRClass=true
           EOF
@@ -80,11 +77,9 @@ jobs:
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
           }
-
           android {
               namespace = "com.wiwishi.magiccam"
               compileSdk = 34
-
               defaultConfig {
                   applicationId = "com.wiwishi.magiccam"
                   minSdk = 26
@@ -92,148 +87,120 @@ jobs:
                   versionCode = 3
                   versionName = "1.2"
               }
-
               buildTypes {
                   release {
                       isMinifyEnabled = false
-                      proguardFiles(
-                          getDefaultProguardFile("proguard-android-optimize.txt"),
-                          "proguard-rules.pro"
-                      )
+                      proguardFiles(getDefaultProguardFile("proguard‑android‑optimize.txt"),"proguard‑rules.pro")
                   }
               }
-
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
-
-              kotlinOptions {
-                  jvmTarget = "17"
-              }
+              kotlinOptions { jvmTarget = "17" }
           }
-
           dependencies {
-              implementation("androidx.core:core-ktx:1.12.0")
+              implementation("androidx.core:core‑ktx:1.12.0")
               implementation("androidx.appcompat:appcompat:1.6.1")
               implementation("com.google.android.material:material:1.11.0")
               implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-
               val cameraVersion = "1.3.4"
-              implementation("androidx.camera:camera-core:$cameraVersion")
-              implementation("androidx.camera:camera-camera2:$cameraVersion")
-              implementation("androidx.camera:camera-lifecycle:$cameraVersion")
-              implementation("androidx.camera:camera-video:$cameraVersion")
-              implementation("androidx.camera:camera-view:$cameraVersion")
+              implementation("androidx.camera:camera‑core:$cameraVersion")
+              implementation("androidx.camera:camera‑camera2:$cameraVersion")
+              implementation("androidx.camera:camera‑lifecycle:$cameraVersion")
+              implementation("androidx.camera:camera‑video:$cameraVersion")
+              implementation("androidx.camera:camera‑view:$cameraVersion")
           }
           EOF
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          <?xml version="1.0" encoding="utf‑8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-              <uses-permission android:name="android.permission.CAMERA" />
-
-              <uses-feature
-                  android:name="android.hardware.camera.any"
-                  android:required="true" />
-
+              <uses‑permission android:name="android.permission.CAMERA"/>
+              <uses‑feature android:name="android.hardware.camera.any" android:required="true"/>
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
                   android:label="@string/app_name"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.MagicCam">
-
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
                       android:screenOrientation="portrait">
-                      <intent-filter>
-                          android:action android:name="android.intent.action.MAIN" />
-                          android:category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
+                      <intent‑filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent‑filter>
                   </activity>
               </application>
-
           </manifest>
           EOF
 
           cat > app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf‑8"?>
           <resources>
               <string name="app_name">MagicCam</string>
           </resources>
           EOF
 
           cat > app/src/main/res/values/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf‑8"?>
           <resources>
-              <style name="Theme.MagicCam" parent="Theme.Material3.DayNight.NoActionBar" />
+              <style name="Theme.MagicCam" parent="Theme.Material3.DayNight.NoActionBar"/>
           </resources>
           EOF
 
           cat > app/src/main/res/values/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          <?xml version="1.0" encoding="utf‑8"?>
           <resources>
               <color name="ic_launcher_background">#101820</color>
           </resources>
           EOF
 
           cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <?xml version="1.0" encoding="utf‑8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M30,38 L78,38 L78,70 L30,70 Z" />
-              <path
-                  android:fillColor="#101820"
-                  android:pathData="M36,44 L72,44 L72,64 L36,64 Z" />
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M30,38 L78,38 L78,70 L30,70 Z"/>
+              <path android:fillColor="#101820" android:pathData="M36,44 L72,44 L72,64 L36,64 Z"/>
           </vector>
           EOF
 
-          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background" />
-              <foreground android:drawable="@drawable/ic_launcher_foreground" />
-          </adaptive-icon>
+          cat > app/src/main/res/mipmap‑anydpi‑v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf‑8"?>
+          <adaptive‑icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive‑icon>
           EOF
 
           cat > app/src/main/res/layout/activity_main.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          <?xml version="1.0" encoding="utf‑8"?>
           <androidx.constraintlayout.widget.ConstraintLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res-auto"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent">
-
+              xmlns:app="http://schemas.android.com/apk/res‑auto"
+              android:layout_width="match_parent" android:layout_height="match_parent">
               <androidx.camera.view.PreviewView
                   android:id="@+id/previewView"
-                  android:layout_width="0dp"
-                  android:layout_height="0dp"
+                  android:layout_width="0dp" android:layout_height="0dp"
+                  app:layout_constraintTop_toTopOf="parent"
                   app:layout_constraintBottom_toBottomOf="parent"
-                  app:layout_constraintEnd_toEndOf="parent"
                   app:layout_constraintStart_toStartOf="parent"
-                  app:layout_constraintTop_toTopOf="parent" />
-
+                  app:layout_constraintEnd_toEndOf="parent"/>
               <Button
                   android:id="@+id/recordButton"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:layout_marginBottom="48dp"
-                  android:text="录制 4 秒"
+                  android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="录制 4 秒" android:layout_marginBottom="48dp"
                   app:layout_constraintBottom_toBottomOf="parent"
-                  app:layout_constraintEnd_toEndOf="parent"
-                  app:layout_constraintStart_toStartOf="parent" />
-
+                  app:layout_constraintStart_toStartOf="parent"
+                  app:layout_constraintEnd_toEndOf="parent"/>
           </androidx.constraintlayout.widget.ConstraintLayout>
           EOF
 
           cat > app/src/main/java/com/wiwishi/magiccam/MainActivity.kt <<'EOF'
           package com.wiwishi.magiccam
-
           import android.Manifest
           import android.content.ContentValues
           import android.content.pm.PackageManager
@@ -260,131 +227,88 @@ jobs:
           import com.google.common.util.concurrent.ListenableFuture
 
           class MainActivity : AppCompatActivity() {
-
               private lateinit var previewView: androidx.camera.view.PreviewView
               private lateinit var recordButton: Button
-
               private var cameraProvider: ProcessCameraProvider? = null
               private var videoCapture: VideoCapture<Recorder>? = null
               private var recording: Recording? = null
               private var isRecording = false
-
               private val mainHandler = Handler(Looper.getMainLooper())
               private val stopRunnable = Runnable { stopRecording() }
 
-              private val requestPermission =
-                  registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                      if (granted) {
-                          startCamera()
-                      } else {
-                          Toast.makeText(this, "需要相机权限", Toast.LENGTH_LONG).show()
-                      }
-                  }
+              private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                  if (granted) startCamera()
+                  else Toast.makeText(this,"需要相机权限",Toast.LENGTH_LONG).show()
+              }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
-
                   previewView = findViewById(R.id.previewView)
                   recordButton = findViewById(R.id.recordButton)
                   recordButton.setOnClickListener {
-                      if (isRecording) {
-                          stopRecording()
-                      } else {
-                          startRecording()
-                      }
+                      if(isRecording) stopRecording() else startRecording()
                   }
-
-                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                      == PackageManager.PERMISSION_GRANTED
-                  ) {
+                  if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED){
                       startCamera()
-                  } else {
+                  }else{
                       requestPermission.launch(Manifest.permission.CAMERA)
                   }
               }
 
               private fun startCamera() {
-                  val future: ListenableFuture<ProcessCameraProvider> =
-                      ProcessCameraProvider.getInstance(this)
-
+                  val future: ListenableFuture<ProcessCameraProvider> = ProcessCameraProvider.getInstance(this)
                   future.addListener({
                       val provider = future.get()
                       cameraProvider = provider
-
-                      val preview = Preview.Builder().build().also {
-                          it.setSurfaceProvider(previewView.surfaceProvider)
+                      val preview = Preview.Builder().build().apply {
+                          setSurfaceProvider(previewView.surfaceProvider)
                       }
-
-                      val recorder = Recorder.Builder()
-                          .setQualitySelector(QualitySelector.from(Quality.HD))
-                          .build()
-
+                      val recorder = Recorder.Builder().setQualitySelector(QualitySelector.from(Quality.HD)).build()
                       val capture = VideoCapture.withOutput(recorder)
                       videoCapture = capture
-
                       try {
                           provider.unbindAll()
-                          provider.bindToLifecycle(
-                              this,
-                              CameraSelector.DEFAULT_BACK_CAMERA,
-                              preview,
-                              capture
-                          )
-                      } catch (e: Exception) {
-                          Toast.makeText(this, "相机启动失败", Toast.LENGTH_LONG).show()
+                          provider.bindToLifecycle(this,CameraSelector.DEFAULT_BACK_CAMERA,preview,capture)
+                      }catch(e:Exception){
+                          Toast.makeText(this,"相机启动失败",Toast.LENGTH_LONG).show()
                       }
                   }, ContextCompat.getMainExecutor(this))
               }
 
               private fun startRecording() {
-                  val capture = videoCapture
-                  if (capture == null) {
-                      Toast.makeText(this, "相机还没准备好", Toast.LENGTH_SHORT).show()
+                  val capture = videoCapture ?: run {
+                      Toast.makeText(this,"相机还没准备好",Toast.LENGTH_SHORT).show()
                       return
                   }
-
-                  val name = "MagicCam_" + System.currentTimeMillis() + ".mp4"
+                  val name = "MagicCam_${System.currentTimeMillis()}.mp4"
                   val values = ContentValues().apply {
-                      put(MediaStore.Video.Media.DISPLAY_NAME, name)
-                      put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                          put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/MagicCam")
+                      put(MediaStore.Video.Media.DISPLAY_NAME,name)
+                      put(MediaStore.Video.Media.MIME_TYPE,"video/mp4")
+                      if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
+                          put(MediaStore.Video.Media.RELATIVE_PATH,"Movies/MagicCam")
                       }
                   }
-
-                  val outputOptions = MediaStoreOutputOptions.Builder(
-                      contentResolver,
-                      MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                  )
-                      .setContentValues(values)
-                      .build()
-
+                  val outputOptions = MediaStoreOutputOptions.Builder(contentResolver,MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
+                      .setContentValues(values).build()
                   try {
-                      recording = capture.output
-                          .prepareRecording(this, outputOptions)
-                          .start(ContextCompat.getMainExecutor(this)) { event ->
-                              if (event is VideoRecordEvent.Finalize) {
+                      recording = capture.output.prepareRecording(this,outputOptions)
+                          .start(ContextCompat.getMainExecutor(this)){ event ->
+                              if(event is VideoRecordEvent.Finalize){
                                   mainHandler.removeCallbacks(stopRunnable)
                                   isRecording = false
                                   recordButton.text = "录制 4 秒"
-
-                                  val message = if (event.hasError()) {
-                                      "录制失败"
-                                  } else {
-                                      "已保存到相册 Movies/MagicCam"
-                                  }
-                                  Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                                  val msg = if(event.hasError()) "录制失败" else "已保存到相册 Movies/MagicCam"
+                                  Toast.makeText(this,msg,Toast.LENGTH_LONG).show()
                               }
                           }
-
                       isRecording = true
                       recordButton.text = "停止"
-                      mainHandler.postDelayed(stopRunnable, 4000L)
-                  } catch (e: Exception) {
+                      mainHandler.postDelayed(stopRunnable,4000L)
+                  }catch(e:Exception){
                       isRecording = false
                       recordButton.text = "录制 4 秒"
-                      Toast.makeText(this, "无法开始录制", Toast.LENGTH_LONG).show()
+                      Toast.makeText(this,"无法开始录制",Toast.LENGTH_LONG).show()
                   }
               }
 
@@ -403,18 +327,18 @@ jobs:
           }
           EOF
 
-          touch app/proguard-rules.pro
+          touch app/proguard‑rules.pro
 
       - name: Build APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug --no‑daemon --stacktrace
 
       - name: Check APK exists
         run: |
           ls -la app/build/outputs/apk/debug/
-          test -f app/build/outputs/apk/debug/app-debug.apk
+          test -f app/build/outputs/apk/debug/app‑debug.apk
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload‑artifact@v4
         with:
-          name: magiccam-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: magiccam‑apk
+          path: app/build/outputs/apk/debug/app‑debug.apk
