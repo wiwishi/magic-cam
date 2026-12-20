@@ -23,6 +23,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Gradle official
+        uses: gradle/actions/setup-gradle@v6
+
       - name: Install Android SDK manually
         run: |
           mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools"
@@ -32,7 +35,6 @@ jobs:
           mv cmdline-tools latest
           export PATH="${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin:${PATH}"
 
-          # 手动写入license哈希，避开交互式 yes | sdkmanager --licenses
           mkdir -p "${ANDROID_SDK_ROOT}/licenses"
           echo "24333f8a63b6825ea9c5514f83c2829b009b1bf5" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-license"
           echo "84831b94096486a5330e22ea829be660900b2d2d" > "${ANDROID_SDK_ROOT}/licenses/android-sdk-preview-license"
@@ -48,7 +50,6 @@ jobs:
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/mipmap-anydpi-v26
 
-          # settings.gradle.kts
           cat > settings.gradle.kts <<'EOF'
           pluginManagement {
               repositories {
@@ -68,7 +69,6 @@ jobs:
           include(":app")
           EOF
 
-          # root build.gradle.kts
           cat > build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application") version "8.2.2" apply false
@@ -76,7 +76,6 @@ jobs:
           }
           EOF
 
-          # gradle.properties
           cat > gradle.properties <<'EOF'
           android.useAndroidX=true
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -84,7 +83,6 @@ jobs:
           android.nonTransitiveRClass=true
           EOF
 
-          # app/build.gradle.kts
           cat > app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
@@ -128,7 +126,6 @@ jobs:
           }
           EOF
 
-          # AndroidManifest.xml
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -158,7 +155,6 @@ jobs:
           </manifest>
           EOF
 
-          # strings.xml
           cat > app/src/main/res/values/strings.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -166,7 +162,6 @@ jobs:
           </resources>
           EOF
 
-          # themes.xml
           cat > app/src/main/res/values/themes.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -174,7 +169,6 @@ jobs:
           </resources>
           EOF
 
-          # colors.xml
           cat > app/src/main/res/values/colors.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -183,7 +177,6 @@ jobs:
           </resources>
           EOF
 
-          # ic_launcher_foreground.xml
           cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -194,7 +187,6 @@ jobs:
           </vector>
           EOF
 
-          # ic_launcher.xml
           cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -203,7 +195,6 @@ jobs:
           </adaptive-icon>
           EOF
 
-          # activity_main.xml
           cat > app/src/main/res/layout/activity_main.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <com.wiwishi.magicmask.OverlayLayout
@@ -234,7 +225,6 @@ jobs:
 
           touch app/proguard-rules.pro
 
-          # OverlayLayout.kt
           cat > app/src/main/java/com/wiwishi/magicmask/OverlayLayout.kt <<'EOF'
           package com.wiwishi.magicmask
           import android.content.Context
@@ -282,7 +272,6 @@ jobs:
           }
           EOF
 
-          # MainActivity.kt
           cat > app/src/main/java/com/wiwishi/magicmask/MainActivity.kt <<'EOF'
           package com.wiwishi.magicmask
           import android.Manifest
@@ -462,13 +451,14 @@ jobs:
 
       - name: Generate gradle wrapper
         run: |
+          rm -rf .gradle
           gradle wrapper --gradle-version 8.5
           chmod +x gradlew
 
-      - name: Build APK (unset ANDROID_HOME avoid sdk conflict)
+      - name: Build APK (no cache + info log)
         run: |
           unset ANDROID_HOME
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace --no-build-cache --info
 
       - name: Check APK exists
         run: |
